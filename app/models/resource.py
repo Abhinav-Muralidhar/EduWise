@@ -8,5 +8,6 @@ class Resource(db.Model):
     topic = db.Column(db.String(250))
     file_url = db.Column(db.String(250), nullable=True) 
     content_json = db.Column(db.Text, nullable=True)
+    telemetry_json = db.Column(db.Text, nullable=True)
     created_at = db.Column(db.DateTime, default=lambda: datetime.now(timezone.utc))
     is_favorite = db.Column(db.Boolean, default=False, nullable=False)
