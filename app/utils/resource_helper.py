@@ -15,7 +15,7 @@ cloudinary.config(
     api_secret=os.getenv("CLOUDINARY_API_SECRET")
 )
 
-def save_resource_to_db(topic, resource_type, file_data=None, content=None):
+def save_resource_to_db(topic, resource_type, file_data=None, content=None, telemetry=None):
     try:
         user_id = session.get('user_id')
         if not user_id:
@@ -42,12 +42,24 @@ def save_resource_to_db(topic, resource_type, file_data=None, content=None):
             else:
                 content_json = str(content)
 
+        telemetry_json = None
+        if telemetry is not None:
+            try:
+                if isinstance(telemetry, str):
+                    telemetry_json = telemetry
+                else:
+                    telemetry_json = json.dumps(telemetry)
+            except Exception as te:
+                current_app.logger.warning("Error serializing telemetry for DB: %s", te)
+                telemetry_json = None
+
         resource = Resource(
             user_id=user_id,
             resource_type=resource_type,
             topic=topic,
             file_url=file_url,
-            content_json=content_json
+            content_json=content_json,
+            telemetry_json=telemetry_json
         )
         db.session.add(resource)
         db.session.commit()

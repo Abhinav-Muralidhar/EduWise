@@ -1,7 +1,56 @@
 import requests
 import json
 import re
+import threading
 from flask import current_app
+
+GENERATION_MODEL_NAME = "gemini-3.1-flash-lite"
+_thread_local = threading.local()
+
+def reset_usage_metadata():
+    _thread_local.usage_accumulator = None
+
+def _to_int_if_numeric(val):
+    if isinstance(val, bool) or val is None:
+        return None
+    if isinstance(val, (int, float)):
+        return int(val)
+    return None
+
+def record_usage_metadata(meta):
+    acc = getattr(_thread_local, 'usage_accumulator', None)
+    if not isinstance(acc, dict):
+        acc = {
+            'promptTokenCount': None,
+            'candidatesTokenCount': None,
+            'totalTokenCount': None,
+            'call_count': 0
+        }
+    acc['call_count'] += 1
+    if isinstance(meta, dict):
+        field_aliases = [
+            ('promptTokenCount', ('promptTokenCount', 'prompt_token_count')),
+            ('candidatesTokenCount', ('candidatesTokenCount', 'candidates_token_count')),
+            ('totalTokenCount', ('totalTokenCount', 'total_token_count')),
+        ]
+        for canonical, keys in field_aliases:
+            raw_val = None
+            for k in keys:
+                if meta.get(k) is not None:
+                    raw_val = meta.get(k)
+                    break
+            num = _to_int_if_numeric(raw_val)
+            if num is not None:
+                acc[canonical] = (acc[canonical] or 0) + num
+    _thread_local.usage_accumulator = acc
+
+def get_last_usage_metadata():
+    return getattr(_thread_local, 'usage_accumulator', None)
+
+def set_last_usage_metadata(meta):
+    reset_usage_metadata()
+    if meta is not None:
+        record_usage_metadata(meta)
 
 def _call_gemini(prompt, is_json=False):
     api_key = current_app.config['GEMINI_API_KEY']
@@ -24,6 +73,7 @@ def _call_gemini(prompt, is_json=False):
         }, timeout=180)
         response.raise_for_status()
         result = response.json()
+        record_usage_metadata(result.get('usageMetadata'))
         candidates = result.get('candidates') or []
         if not candidates:
             current_app.logger.warning("Gemini response contained no candidates.")

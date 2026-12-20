@@ -39,7 +39,7 @@ def get_relevant_chunks(user_id: int, query: str, source_id: int = None, k: int 
         try:
             vector_str = f"[{','.join(str(x) for x in query_embedding)}]"
             query_sql = """
-                SELECT c.content, c.chunk_index, ks.title, ks.id AS source_id,
+                SELECT c.id, c.content, c.chunk_index, ks.title, ks.id AS source_id,
                        1 - (c.embedding <=> :embedding) AS similarity
                 FROM knowledge_chunk c
                 JOIN knowledge_source ks ON c.source_id = ks.id
@@ -60,6 +60,8 @@ def get_relevant_chunks(user_id: int, query: str, source_id: int = None, k: int 
             
             return [
                 {
+                    'id': r.id,
+                    'chunk_id': r.id,
                     'content': r.content,
                     'source_title': r.title,
                     'source_id': r.source_id,
@@ -99,6 +101,8 @@ def get_relevant_chunks(user_id: int, query: str, source_id: int = None, k: int 
         
         sim = cosine_similarity(query_embedding, emb) if emb else 0.0
         scored_chunks.append({
+            'id': chunk.id,
+            'chunk_id': chunk.id,
             'content': chunk.content,
             'source_title': source_map.get(chunk.source_id, 'Source'),
             'source_id': chunk.source_id,

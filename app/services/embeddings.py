@@ -1,3 +1,4 @@
+import threading
 import requests
 from flask import current_app
 
@@ -6,6 +7,21 @@ MODELS_TO_TRY = [
     ("v1", "models/text-embedding-004"),
     ("v1beta", "models/embedding-001")
 ]
+
+EMBEDDING_MODEL_NAME = MODELS_TO_TRY[0][1]
+_thread_local = threading.local()
+
+def reset_last_embedding_model():
+    _thread_local.last_embedding_model = None
+
+def get_last_embedding_model():
+    return getattr(_thread_local, 'last_embedding_model', None)
+
+def _set_last_embedding_model(version, model_name):
+    if version and model_name:
+        _thread_local.last_embedding_model = f"{version}/{model_name}"
+    else:
+        _thread_local.last_embedding_model = model_name
 
 def embed_texts(texts: list[str]) -> list[list[float]]:
     """
@@ -48,6 +64,7 @@ def embed_texts(texts: list[str]) -> list[list[float]]:
                     data = response.json()
                     embeddings = data.get('embeddings', [])
                     if len(embeddings) == len(batch):
+                        _set_last_embedding_model(version, model_name)
                         batch_results = [item.get('values', [0.0] * 768) for item in embeddings]
                         break
             except Exception as e:
@@ -94,6 +111,7 @@ def embed_query(query: str) -> list[float]:
                 data = response.json()
                 values = data.get('embedding', {}).get('values', [])
                 if values:
+                    _set_last_embedding_model(version, model_name)
                     return values
         except Exception as e:
             current_app.logger.warning("Single embedding attempt failed for %s: %s", model_name, e)
