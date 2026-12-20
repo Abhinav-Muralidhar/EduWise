@@ -1,0 +1,24 @@
+{% if sources_state and sources_state != 'none' %}
+<details class="sources-used mt-6 text-xs border rounded-lg p-3.5" style="border-color: var(--border); background: var(--surface-card);">
+    <summary class="cursor-pointer font-semibold select-none" style="color: var(--text-primary);">Passages provided to the model</summary>
+    <div class="mt-3 space-y-3">
+        {% if sources_state == 'grounded' and sources_used %}
+            <div class="text-[11px] font-mono" style="color: var(--text-muted);">These passages were given to the model as context (not proof it cited every line).</div>
+            {% for src in sources_used %}
+            <div class="source-doc-card p-3 rounded border" style="border-color: var(--border); background: var(--surface-page);">
+                <div class="font-bold text-xs mb-2" style="color: var(--text-primary);">{{ src.document_name }}</div>
+                <div class="space-y-2">
+                    {% for passage in src.passages %}
+                    <p class="text-xs leading-relaxed whitespace-pre-wrap pl-2.5 border-l-2" style="color: var(--text-secondary); border-color: var(--border);">{{ passage }}</p>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+        {% elif sources_state == 'unavailable' %}
+            <p class="text-xs" style="color: var(--text-muted);">Source passages are no longer available.</p>
+        {% else %}
+            <p class="text-xs" style="color: var(--text-muted);">Generated from general knowledge, not your notes.</p>
+        {% endif %}
+    </div>
+</details>
+{% endif %}

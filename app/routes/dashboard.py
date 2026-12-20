@@ -90,6 +90,7 @@ def download(resource_id):
 def resource_preview(resource_id):
     """API endpoint providing structured slide/document preview data."""
     import json
+    from app.utils.telemetry import resolve_sources_display
     resource = Resource.query.filter_by(id=resource_id, user_id=session['user_id']).first_or_404()
     
     content_data = {}
@@ -98,6 +99,8 @@ def resource_preview(resource_id):
             content_data = json.loads(resource.content_json)
         except Exception:
             content_data = {}
+
+    sources_ctx = resolve_sources_display(resource.telemetry_json, session.get('user_id'))
             
     return jsonify({
         "success": True,
@@ -106,7 +109,10 @@ def resource_preview(resource_id):
         "resource_type": resource.resource_type,
         "file_url": resource.file_url,
         "created_at": resource.created_at.strftime('%b %d, %Y'),
-        "content": content_data
+        "content": content_data,
+        "sources_state": sources_ctx['sources_state'],
+        "is_grounded": sources_ctx['is_grounded'],
+        "sources_used": sources_ctx['sources_used']
     })
 
 @dashboard_bp.route('/keep-alive', methods=['GET'])
@@ -150,6 +156,8 @@ def view_resource(resource_id):
         return redirect(url_for('dashboard.index'))
 
     import json
+    from app.utils.telemetry import resolve_sources_display
+
     try:
         data = json.loads(resource.content_json)
     except Exception:
@@ -158,14 +166,16 @@ def view_resource(resource_id):
 
     sources = data.get('sources', []) if isinstance(data, dict) else []
 
+    sources_ctx = resolve_sources_display(resource.telemetry_json, session.get('user_id'))
+
     if resource.resource_type == 'quiz':
         questions = data.get('questions', []) if isinstance(data, dict) else data
         session['questions'] = questions
-        return render_template('quiz.html', questions=questions, topic=resource.topic, sources=sources)
+        return render_template('quiz.html', questions=questions, topic=resource.topic, sources=sources, **sources_ctx)
 
     elif resource.resource_type == 'flashcard':
         flashcards = data.get('flashcards', []) if isinstance(data, dict) else data
-        return render_template('flashcards.html', flashcards=flashcards, sources=sources)
+        return render_template('flashcards.html', flashcards=flashcards, sources=sources, **sources_ctx)
 
     return redirect(url_for('dashboard.index'))
 

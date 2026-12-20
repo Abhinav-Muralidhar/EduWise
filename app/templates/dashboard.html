@@ -579,6 +579,14 @@
                 </div>
             </div>
 
+            <!-- Preview Sources Used -->
+            <div class="px-3 sm:px-6 pb-2 flex justify-center flex-shrink-0">
+                <details id="previewSourcesUsed" class="sources-used mt-1 mb-1 text-xs border rounded-lg p-2.5 max-w-xl w-full hidden" style="border-color: var(--border); background: var(--surface-raised);">
+                    <summary class="cursor-pointer font-semibold select-none text-text-primary">Passages provided to the model</summary>
+                    <div id="previewSourcesList" class="mt-2 space-y-2 max-h-40 overflow-y-auto"></div>
+                </details>
+            </div>
+
             <!-- Loading Spinner Overlay -->
             <div id="previewLoader" class="absolute inset-0 backdrop-blur-sm flex flex-col items-center justify-center z-10 hidden" style="background: rgba(var(--surface-card-rgb, 255, 255, 255), 0.85);">
                 <i class="fas fa-circle-notch fa-spin text-2xl mb-2" style="color: var(--accent);"></i>
@@ -1678,14 +1686,95 @@
         openResourcePreview(id, type, topic);
     }
 
+    function resetPreviewSources() {
+        const sourcesDetails = document.getElementById('previewSourcesUsed');
+        const sourcesList = document.getElementById('previewSourcesList');
+        if (sourcesDetails) {
+            sourcesDetails.classList.add('hidden');
+            sourcesDetails.removeAttribute('open');
+        }
+        if (sourcesList) {
+            sourcesList.innerHTML = '';
+        }
+    }
+
+    function renderPreviewSources(data) {
+        const sourcesDetails = document.getElementById('previewSourcesUsed');
+        const sourcesList = document.getElementById('previewSourcesList');
+        if (!sourcesDetails || !sourcesList) return;
+
+        sourcesList.innerHTML = '';
+        const state = data && data.sources_state ? data.sources_state : (data && data.is_grounded ? 'grounded' : 'none');
+
+        if (state === 'none') {
+            sourcesDetails.classList.add('hidden');
+            return;
+        }
+
+        if (state === 'grounded' && Array.isArray(data.sources_used) && data.sources_used.length > 0) {
+            const note = document.createElement('div');
+            note.className = 'text-[10px] font-mono text-text-muted';
+            note.textContent = 'These passages were given to the model as context (not proof it cited every line).';
+            sourcesList.appendChild(note);
+
+            data.sources_used.forEach(src => {
+                const item = document.createElement('div');
+                item.className = 'source-doc-card p-2 rounded border bg-surface-page';
+                item.style.borderColor = 'var(--border)';
+
+                const docName = document.createElement('div');
+                docName.className = 'font-bold text-xs mb-1 text-text-primary';
+                docName.textContent = src.document_name || 'Document';
+                item.appendChild(docName);
+
+                const passagesWrap = document.createElement('div');
+                passagesWrap.className = 'space-y-1.5';
+                const passages = Array.isArray(src.passages)
+                    ? src.passages
+                    : (src.excerpt ? [src.excerpt] : []);
+                passages.forEach(text => {
+                    const excerpt = document.createElement('p');
+                    excerpt.className = 'text-xs text-text-secondary whitespace-pre-wrap pl-2 border-l-2';
+                    excerpt.style.borderColor = 'var(--border)';
+                    excerpt.textContent = text || '';
+                    passagesWrap.appendChild(excerpt);
+                });
+                item.appendChild(passagesWrap);
+                sourcesList.appendChild(item);
+            });
+        } else if (state === 'unavailable') {
+            const p = document.createElement('p');
+            p.className = 'text-xs text-text-muted';
+            p.textContent = 'Source passages are no longer available.';
+            sourcesList.appendChild(p);
+        } else if (state === 'ungrounded') {
+            const p = document.createElement('p');
+            p.className = 'text-xs text-text-muted';
+            p.textContent = 'Generated from general knowledge, not your notes.';
+            sourcesList.appendChild(p);
+        } else {
+            sourcesDetails.classList.add('hidden');
+            return;
+        }
+        sourcesDetails.classList.remove('hidden');
+    }
+
     async function openResourcePreview(resourceId, resourceType, topic) {
         const modalEl = document.getElementById('documentPreviewModal');
         const loader = document.getElementById('previewLoader');
+        resetPreviewSources();
         
         if (resourceType === 'pdf') {
             const previewUrl = `/download/${resourceId}?preview=1`;
             const downloadUrl = `/download/${resourceId}`;
             openPdfPreviewUrl(previewUrl, topic, `${topic}.pdf`, downloadUrl);
+            try {
+                const res = await fetch(`/api/resource/${resourceId}/preview`);
+                if (res.ok) {
+                    const data = await res.json();
+                    renderPreviewSources(data);
+                }
+            } catch (_) {}
             return;
         }
 
@@ -1698,6 +1787,7 @@
             const data = await res.json();
             
             loader.classList.add('hidden');
+            renderPreviewSources(data);
             if (data.content && data.content.slides && data.content.slides.length > 0) {
                 openSlidePreviewWithData(
                     data.content.slides,
@@ -2012,6 +2102,7 @@
         if (modalEl) modalEl.classList.remove('open');
         const iframe = document.getElementById('pdfPreviewFrame');
         if (iframe) iframe.src = 'about:blank';
+        resetPreviewSources();
         if (document.fullscreenElement) {
             document.exitFullscreen().catch(() => {});
         }
