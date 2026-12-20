@@ -1,13 +1,20 @@
+import time
 from flask import Blueprint, render_template, request, redirect, url_for, flash, make_response, send_file, session, jsonify, current_app
 from werkzeug.utils import secure_filename
 from flask_limiter.util import get_remote_address
 from app.utils.decorators import login_required
 from app.utils.resource_helper import save_resource_to_db
-from app.services import gemini, pptx_builder, pdf_builder
+from app.services import gemini, pptx_builder, pdf_builder, embeddings
 from app.services.retrieval import get_relevant_chunks
+from app.utils.telemetry import build_telemetry_payload, resolve_sources_display, reset_telemetry_metrics
 from app.extensions import limiter
 
 generation_bp = Blueprint('generation', __name__)
+
+
+@generation_bp.before_request
+def _reset_request_telemetry():
+    reset_telemetry_metrics()
 
 
 def _get_rate_limit_key():
@@ -48,28 +55,31 @@ def _validate_non_empty_text(value, field_name):
 
 def _get_rag_context_and_sources(user_id, query_text, knowledge_source_id=None):
     if not user_id or not knowledge_source_id:
-        return None, []
+        return None, [], [], 0.0
     
     try:
         source_id = int(knowledge_source_id) if str(knowledge_source_id).isdigit() else None
     except Exception:
         source_id = None
         
+    t_retrieval_start = time.perf_counter()
     chunks = get_relevant_chunks(user_id=user_id, query=query_text, source_id=source_id, k=5)
+    retrieval_ms = (time.perf_counter() - t_retrieval_start) * 1000.0
     if not chunks:
-        return None, []
+        return None, [], [], retrieval_ms
         
     rag_context = "\n\n---\n\n".join(
         f"[Source Document: {c['source_title']} (Passage {c['chunk_index'] + 1})]\n{c['content']}"
         for c in chunks
     )
     source_titles = list({c['source_title'] for c in chunks})
-    return rag_context, source_titles
+    return rag_context, source_titles, chunks, retrieval_ms
 
 @generation_bp.route('/generate', methods=['POST'])
 @limiter.limit("10 per hour")
 @login_required
 def generate_pptx():
+    t_route_start = time.perf_counter()
     try:
         raw_count = int(request.form.get('slide_count', 5))
         slide_count = max(3, min(raw_count, 10))
@@ -101,9 +111,11 @@ def generate_pptx():
     try:
         user_id = session.get('user_id')
         ks_id = request.form.get('knowledge_source_id')
-        rag_context, _ = _get_rag_context_and_sources(user_id, topic, ks_id)
+        rag_context, _, chunks, retrieval_ms = _get_rag_context_and_sources(user_id, topic, ks_id)
 
+        t_theme_start = time.perf_counter()
         theme_data = gemini.get_dynamic_theme(topic, customization)
+        theme_ms = (time.perf_counter() - t_theme_start) * 1000.0
         if not theme_data:
             theme_data = {
                 'font-title': 'Roboto', 'font-body': 'Roboto',
@@ -111,14 +123,35 @@ def generate_pptx():
                 'bg-color': '#FFFFFF', 'accent-color': '#007BFF'
             }
 
+        t_gen_start = time.perf_counter()
         slides_data = gemini.generate_slide_content(topic, customization, theme_data, rag_context=rag_context)
+        generation_ms = (time.perf_counter() - t_gen_start) * 1000.0
+
         if not slides_data:
             return _generation_error("We couldn't generate slides right now. Please try again in a moment.")
+
+        telemetry = None
+        try:
+            total_ms = (time.perf_counter() - t_route_start) * 1000.0
+            telemetry = build_telemetry_payload(
+                retrieval_ms=retrieval_ms,
+                generation_ms=generation_ms,
+                total_ms=total_ms,
+                generation_model=gemini.GENERATION_MODEL_NAME,
+                embedding_model=embeddings.get_last_embedding_model(),
+                usage_metadata=gemini.get_last_usage_metadata(),
+                chunks=chunks if rag_context else [],
+                grounded=bool(rag_context and chunks),
+                theme_ms=theme_ms
+            )
+        except Exception as te:
+            current_app.logger.warning("Telemetry collection error in PPTX: %s", te)
         
         file_bytes = pptx_builder.create_pptx_file(slides_data, theme_data, customization)
         resource = save_resource_to_db(
             topic, 'pptx', file_bytes.getvalue(),
-            content={'slides': slides_data, 'theme': theme_data, 'customization': customization}
+            content={'slides': slides_data, 'theme': theme_data, 'customization': customization},
+            telemetry=telemetry
         )
         file_bytes.seek(0)
         
@@ -155,6 +188,7 @@ def generate_pptx():
 @limiter.limit("10 per hour")
 @login_required
 def generate_pdf():
+    t_route_start = time.perf_counter()
     try:
         raw_pages = int(request.form.get('page_count', 5))
         page_count = max(2, min(raw_pages, 15))
@@ -185,9 +219,11 @@ def generate_pdf():
     try:
         user_id = session.get('user_id')
         ks_id = request.form.get('knowledge_source_id')
-        rag_context, _ = _get_rag_context_and_sources(user_id, topic, ks_id)
+        rag_context, _, chunks, retrieval_ms = _get_rag_context_and_sources(user_id, topic, ks_id)
 
+        t_theme_start = time.perf_counter()
         theme_data = gemini.get_dynamic_theme(topic, customization)
+        theme_ms = (time.perf_counter() - t_theme_start) * 1000.0
         if not theme_data:
             theme_data = {
                 'font-title': 'Roboto', 'font-body': 'Roboto',
@@ -196,14 +232,35 @@ def generate_pdf():
                 'bg-color': '#FFFFFF', 'accent-color': customization['accent_color']
             }
 
+        t_gen_start = time.perf_counter()
         content = gemini.generate_detailed_content(topic, customization, theme_data, rag_context=rag_context)
+        generation_ms = (time.perf_counter() - t_gen_start) * 1000.0
+
         if not content:
             return _generation_error("We couldn't generate notes right now. Please try again in a moment.")
+
+        telemetry = None
+        try:
+            total_ms = (time.perf_counter() - t_route_start) * 1000.0
+            telemetry = build_telemetry_payload(
+                retrieval_ms=retrieval_ms,
+                generation_ms=generation_ms,
+                total_ms=total_ms,
+                generation_model=gemini.GENERATION_MODEL_NAME,
+                embedding_model=embeddings.get_last_embedding_model(),
+                usage_metadata=gemini.get_last_usage_metadata(),
+                chunks=chunks if rag_context else [],
+                grounded=bool(rag_context and chunks),
+                theme_ms=theme_ms
+            )
+        except Exception as te:
+            current_app.logger.warning("Telemetry collection error in PDF: %s", te)
             
         file_bytes = pdf_builder.create_pdf_reportlab(topic, content, theme_data, customization)
         resource = save_resource_to_db(
             topic, 'pdf', file_bytes.getvalue(),
-            content={'markdown': content, 'theme': theme_data, 'customization': customization}
+            content={'markdown': content, 'theme': theme_data, 'customization': customization},
+            telemetry=telemetry
         )
         file_bytes.seek(0)
         
@@ -239,6 +296,7 @@ def generate_pdf():
 @generation_bp.route('/present', methods=['POST'])
 @limiter.limit(_get_generation_limit, key_func=_get_rate_limit_key)
 def present():
+    t_route_start = time.perf_counter()
     user_id = session.get('user_id')
     ks_id = request.form.get('knowledge_source_id')
 
@@ -250,21 +308,44 @@ def present():
     if topic is None:
         return redirect(url_for('dashboard.index') if user_id else url_for('dashboard.home'))
     
-    rag_context, sources = _get_rag_context_and_sources(user_id, topic, ks_id)
+    rag_context, sources, chunks, retrieval_ms = _get_rag_context_and_sources(user_id, topic, ks_id)
 
+    t_gen_start = time.perf_counter()
     explanation = gemini.generate_explanation(topic, rag_context=rag_context)
+    generation_ms = (time.perf_counter() - t_gen_start) * 1000.0
+
     if not explanation:
         flash("We couldn't generate an explanation right now. Please try again in a moment.", "danger")
         return redirect(url_for('dashboard.index') if user_id else url_for('dashboard.home'))
     explanation = gemini.clean_generated_text(explanation)
+
+    telemetry = None
+    try:
+        total_ms = (time.perf_counter() - t_route_start) * 1000.0
+        telemetry = build_telemetry_payload(
+            retrieval_ms=retrieval_ms,
+            generation_ms=generation_ms,
+            total_ms=total_ms,
+            generation_model=gemini.GENERATION_MODEL_NAME,
+            embedding_model=embeddings.get_last_embedding_model(),
+            usage_metadata=gemini.get_last_usage_metadata(),
+            chunks=chunks if rag_context else [],
+            grounded=bool(rag_context and chunks)
+        )
+    except Exception as te:
+        current_app.logger.warning("Telemetry collection error in explain: %s", te)
+
     if user_id:
-        save_resource_to_db(topic, 'explanation', file_data=None)
+        save_resource_to_db(topic, 'explanation', file_data=None, telemetry=telemetry)
+
+    sources_ctx = resolve_sources_display(telemetry, user_id)
     flash("Explanation generated successfully!", "success")
-    return render_template('explain.html', explanation=explanation, topic=topic, sources=sources)
+    return render_template('explain.html', explanation=explanation, topic=topic, sources=sources, **sources_ctx)
 
 @generation_bp.route('/generate_quiz', methods=['POST'])
 @limiter.limit(_get_generation_limit, key_func=_get_rate_limit_key)
 def generate_quiz():
+    t_route_start = time.perf_counter()
     user_id = session.get('user_id')
     ks_id = request.form.get('knowledge_source_id')
 
@@ -281,18 +362,38 @@ def generate_quiz():
         
     rag_context = None
     sources = []
+    chunks = []
+    retrieval_ms = 0.0
 
     # If Knowledge Source is selected, retrieve relevant chunks for the topic
     if ks_id:
-        rag_context, sources = _get_rag_context_and_sources(user_id, topic, ks_id)
+        rag_context, sources, chunks, retrieval_ms = _get_rag_context_and_sources(user_id, topic, ks_id)
 
     # Generate quiz questions (grounded if rag_context present)
     session.pop('questions', None)
+    t_gen_start = time.perf_counter()
     questions = gemini.generate_quiz_content(topic, rag_context=rag_context)
+    generation_ms = (time.perf_counter() - t_gen_start) * 1000.0
     
     if not questions:
         flash("We couldn't generate a quiz right now. Please try again in a moment.", "warning")
         return redirect(url_for('dashboard.index') if user_id else url_for('dashboard.home'))
+
+    telemetry = None
+    try:
+        total_ms = (time.perf_counter() - t_route_start) * 1000.0
+        telemetry = build_telemetry_payload(
+            retrieval_ms=retrieval_ms,
+            generation_ms=generation_ms,
+            total_ms=total_ms,
+            generation_model=gemini.GENERATION_MODEL_NAME,
+            embedding_model=embeddings.get_last_embedding_model(),
+            usage_metadata=gemini.get_last_usage_metadata(),
+            chunks=chunks if rag_context else [],
+            grounded=bool(rag_context and chunks)
+        )
+    except Exception as te:
+        current_app.logger.warning("Telemetry collection error in quiz: %s", te)
         
     # Add ID for form handling
     for i, q in enumerate(questions):
@@ -306,10 +407,11 @@ def generate_quiz():
             'questions': questions,
             'sources': sources
         }
-        save_resource_to_db(quiz_topic, 'quiz', file_data=None, content=quiz_payload)
+        save_resource_to_db(quiz_topic, 'quiz', file_data=None, content=quiz_payload, telemetry=telemetry)
     
+    sources_ctx = resolve_sources_display(telemetry, user_id)
     flash("Quiz generated successfully!", "success")
-    return render_template('quiz.html', questions=questions, topic=quiz_topic, sources=sources)
+    return render_template('quiz.html', questions=questions, topic=quiz_topic, sources=sources, **sources_ctx)
 
 @generation_bp.route('/submit_quiz', methods=['POST'])
 def submit_quiz():
@@ -342,6 +444,7 @@ def submit_quiz():
 @generation_bp.route('/generate_flashcards', methods=['POST'])
 @limiter.limit(_get_generation_limit, key_func=_get_rate_limit_key)
 def generate_flashcards():
+    t_route_start = time.perf_counter()
     user_id = session.get('user_id')
     ks_id = request.form.get('knowledge_source_id')
 
@@ -356,13 +459,31 @@ def generate_flashcards():
     if topic_or_text is None:
         return redirect(url_for('dashboard.index') if user_id else url_for('dashboard.home'))
         
-    rag_context, sources = _get_rag_context_and_sources(user_id, topic_or_text, ks_id)
+    rag_context, sources, chunks, retrieval_ms = _get_rag_context_and_sources(user_id, topic_or_text, ks_id)
 
+    t_gen_start = time.perf_counter()
     flashcards_data = gemini.generate_flashcards(topic_or_text, rag_context=rag_context)
+    generation_ms = (time.perf_counter() - t_gen_start) * 1000.0
     
     if not flashcards_data:
         flash("We couldn't generate flashcards right now. Please try again in a moment.", "danger")
         return redirect(url_for('dashboard.index') if user_id else url_for('dashboard.home'))
+
+    telemetry = None
+    try:
+        total_ms = (time.perf_counter() - t_route_start) * 1000.0
+        telemetry = build_telemetry_payload(
+            retrieval_ms=retrieval_ms,
+            generation_ms=generation_ms,
+            total_ms=total_ms,
+            generation_model=gemini.GENERATION_MODEL_NAME,
+            embedding_model=embeddings.get_last_embedding_model(),
+            usage_metadata=gemini.get_last_usage_metadata(),
+            chunks=chunks if rag_context else [],
+            grounded=bool(rag_context and chunks)
+        )
+    except Exception as te:
+        current_app.logger.warning("Telemetry collection error in flashcards: %s", te)
         
     topic = f"Flashcards on: {topic_or_text[:50]}..."
     if user_id:
@@ -370,13 +491,16 @@ def generate_flashcards():
             'flashcards': flashcards_data,
             'sources': sources
         }
-        save_resource_to_db(topic, 'flashcard', file_data=None, content=cards_payload)
+        save_resource_to_db(topic, 'flashcard', file_data=None, content=cards_payload, telemetry=telemetry)
+    
+    sources_ctx = resolve_sources_display(telemetry, user_id)
     flash("Flashcards generated successfully!", "success")
-    return render_template('flashcards.html', flashcards=flashcards_data, sources=sources)
+    return render_template('flashcards.html', flashcards=flashcards_data, sources=sources, **sources_ctx)
 
 @generation_bp.route('/summarize_text', methods=['POST'])
 @limiter.limit(_get_generation_limit, key_func=_get_rate_limit_key)
 def summarize_text():
+    t_route_start = time.perf_counter()
     user_id = session.get('user_id')
     ks_id = request.form.get('knowledge_source_id')
 
@@ -388,17 +512,37 @@ def summarize_text():
     if text_to_summarize is None:
         return redirect(url_for('dashboard.index') if user_id else url_for('dashboard.home'))
         
-    rag_context, sources = _get_rag_context_and_sources(user_id, text_to_summarize, ks_id)
+    rag_context, sources, chunks, retrieval_ms = _get_rag_context_and_sources(user_id, text_to_summarize, ks_id)
 
+    t_gen_start = time.perf_counter()
     summary = gemini.generate_summary(text_to_summarize, rag_context=rag_context)
+    generation_ms = (time.perf_counter() - t_gen_start) * 1000.0
     
     if not summary:
         flash("We couldn't generate a summary right now. Please try again in a moment.", "danger")
         return redirect(url_for('dashboard.index') if user_id else url_for('dashboard.home'))
     summary = gemini.clean_generated_text(summary)
+
+    telemetry = None
+    try:
+        total_ms = (time.perf_counter() - t_route_start) * 1000.0
+        telemetry = build_telemetry_payload(
+            retrieval_ms=retrieval_ms,
+            generation_ms=generation_ms,
+            total_ms=total_ms,
+            generation_model=gemini.GENERATION_MODEL_NAME,
+            embedding_model=embeddings.get_last_embedding_model(),
+            usage_metadata=gemini.get_last_usage_metadata(),
+            chunks=chunks if rag_context else [],
+            grounded=bool(rag_context and chunks)
+        )
+    except Exception as te:
+        current_app.logger.warning("Telemetry collection error in summarize: %s", te)
         
     topic = f"Summary of: {text_to_summarize[:50]}..."
     if user_id:
-        save_resource_to_db(topic, 'summary', file_data=None)
+        save_resource_to_db(topic, 'summary', file_data=None, telemetry=telemetry)
+
+    sources_ctx = resolve_sources_display(telemetry, user_id)
     flash("Summary generated successfully!", "success")
-    return render_template('summary.html', summary_text=summary, sources=sources)
+    return render_template('summary.html', summary_text=summary, sources=sources, **sources_ctx)
