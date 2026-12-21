@@ -46,7 +46,7 @@ class Config:
     }
 
     # Scheduler configs
-    SCHEDULER_API_ENABLED = True
+    SCHEDULER_API_ENABLED = False
     JOBS = [
         {
             'id': 'job1',
