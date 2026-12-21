@@ -189,7 +189,7 @@ def generate_pptx():
                 response.headers['X-Resource-Message'] = urllib.parse.quote(resource_data['message'])
         return response
     except Exception:
-        generation_bp.logger.exception("PPTX generation failed for topic '%s'.", topic)
+        current_app.logger.exception("PPTX generation failed for topic '%s'.", topic)
         return _generation_error("We couldn't generate slides right now. Please try again in a moment.")
 
 @generation_bp.route('/generate_pdf', methods=['POST'])
@@ -298,7 +298,7 @@ def generate_pdf():
                 response.headers['X-Resource-Message'] = urllib.parse.quote(resource_data['message'])
         return response
     except Exception:
-        generation_bp.logger.exception("PDF generation failed for topic '%s'.", topic)
+        current_app.logger.exception("PDF generation failed for topic '%s'.", topic)
         return _generation_error("We couldn't generate notes right now. Please try again in a moment.")
 
 @generation_bp.route('/present', methods=['POST'])
