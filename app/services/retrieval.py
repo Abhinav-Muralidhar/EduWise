@@ -4,7 +4,8 @@ from flask import current_app
 from app.extensions import db
 from app.models.knowledge_source import KnowledgeSource
 from app.models.chunk import KnowledgeChunk
-from app.services.embeddings import embed_query
+from app.services.embeddings import embed_query, EmbeddingError
+from app.utils.telemetry import set_retrieval_failed
 
 def cosine_similarity(v1: list[float], v2: list[float]) -> float:
     """Calculate cosine similarity between two float vectors."""
@@ -29,7 +30,12 @@ def get_relevant_chunks(user_id: int, query: str, source_id: int = None, k: int 
     if not query or not query.strip():
         return []
     
-    query_embedding = embed_query(query)
+    try:
+        query_embedding = embed_query(query)
+    except EmbeddingError as e:
+        set_retrieval_failed(True)
+        current_app.logger.warning("Query embedding failed during retrieval; continuing ungrounded: %s", e)
+        return []
     
     # Determine DB dialect
     dialect_name = db.session.bind.dialect.name if db.session.bind else 'sqlite'

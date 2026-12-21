@@ -5,7 +5,8 @@ from app.models.knowledge_source import KnowledgeSource
 from app.models.chunk import KnowledgeChunk
 from app.utils.text import extract_text
 from app.services.chunking import chunk_text
-from app.services.embeddings import embed_texts
+from app.services import embeddings as embedding_service
+from app.services.embeddings import EmbeddingError
 
 def ingest_knowledge_source(user_id: int, file_storage, title: str = None) -> KnowledgeSource:
     """
@@ -34,27 +35,33 @@ def ingest_knowledge_source(user_id: int, file_storage, title: str = None) -> Kn
         
     current_app.logger.info("Extracted %d characters and created %d chunks for '%s'", len(raw_text), len(chunks), title)
     
-    # 3. Generate embeddings
-    embeddings = embed_texts(chunks)
-    
-    # 4. Save to Database
-    source = KnowledgeSource(
-        user_id=user_id,
-        title=title,
-        source_type=source_type,
-        chunk_count=len(chunks)
-    )
-    db.session.add(source)
-    db.session.flush()  # Generate source.id
-    
-    for idx, (content, emb) in enumerate(zip(chunks, embeddings)):
-        chunk_obj = KnowledgeChunk(
-            source_id=source.id,
-            content=content,
-            chunk_index=idx,
-            embedding=emb
+    # 3. Generate embeddings & 4. Save atomically
+    try:
+        embeddings = embedding_service.embed_texts(chunks)
+
+        source = KnowledgeSource(
+            user_id=user_id,
+            title=title,
+            source_type=source_type,
+            chunk_count=len(chunks)
         )
-        db.session.add(chunk_obj)
-        
-    db.session.commit()
-    return source
+        db.session.add(source)
+        db.session.flush()  # Generate source.id
+
+        for idx, (content, emb) in enumerate(zip(chunks, embeddings)):
+            chunk_obj = KnowledgeChunk(
+                source_id=source.id,
+                content=content,
+                chunk_index=idx,
+                embedding=emb
+            )
+            db.session.add(chunk_obj)
+
+        db.session.commit()
+        return source
+    except EmbeddingError:
+        db.session.rollback()
+        raise
+    except Exception:
+        db.session.rollback()
+        raise

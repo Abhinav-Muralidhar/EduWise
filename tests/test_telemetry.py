@@ -95,39 +95,40 @@ def test_telemetry_stored_on_generation(app, auth_client, test_user_id, user_wit
         assert 'generation_ms' in telem and isinstance(telem['generation_ms'], (int, float))
         assert 'total_ms' in telem and isinstance(telem['total_ms'], (int, float))
         assert telem['generation_model'] == gemini.GENERATION_MODEL_NAME
-        assert telem['embedding_model'] == "v1beta/models/text-embedding-004"
+        assert telem['embedding_model'] == "v1beta/models/gemini-embedding-2"
         assert telem['call_count'] == 1
         assert telem['prompt_tokens'] == 120
         assert telem['completion_tokens'] == 45
         assert telem['total_tokens'] == 165
         assert telem['grounded'] is True
+        assert telem['source_requested'] is True
+        assert telem['retrieval_failed'] is False
         assert len(telem['sources']) == 1
         assert telem['sources'][0]['chunk_id'] == chunk_id
         assert telem['sources'][0]['document_name'] == "Cell Biology Essentials"
         assert 'similarity' in telem['sources'][0]
 
 
-def test_embedding_fallback_model_and_ungrounded_null(app, auth_client, test_user_id, user_with_source):
-    """F1 Test: Fallback embedding model is recorded accurately; null when ungrounded."""
+def test_embedding_fallback_model_and_ungrounded_null(app, auth_client, test_user_id, user_with_source, monkeypatch):
+    """F1 Test: Pinned embedding model is recorded accurately; null when ungrounded."""
     ks_id, _ = user_with_source
+    monkeypatch.setitem(app.config, 'GEMINI_API_KEY', 'mock-test-gemini-key')
 
     gemini_payload = {
         "candidates": [{"content": {"parts": [{"text": json.dumps(MOCK_QUIZ_QUESTIONS)}]}}],
         "usageMetadata": {"promptTokenCount": 10, "candidatesTokenCount": 5, "totalTokenCount": 15}
     }
 
-    def dispatch_fallback(url, **kwargs):
-        if "/v1beta/models/text-embedding-004" in url:
-            return _make_response(404, {"error": "not found"})
-        if "/v1/models/text-embedding-004" in url:
+    def dispatch_pinned(url, **kwargs):
+        if "/v1beta/models/gemini-embedding-2:embedContent" in url:
             return _make_response(200, {"embedding": {"values": [0.1] * 768}})
         if ":generateContent" in url:
             return _make_response(200, gemini_payload)
         return _make_response(404, {})
 
-    with patch('requests.post', side_effect=dispatch_fallback):
+    with patch('requests.post', side_effect=dispatch_pinned):
         resp1 = auth_client.post('/generate_quiz', data={
-            'topic': 'Fallback embedding test',
+            'topic': 'Pinned embedding test',
             'knowledge_source_id': str(ks_id)
         })
         assert resp1.status_code == 200
@@ -135,7 +136,9 @@ def test_embedding_fallback_model_and_ungrounded_null(app, auth_client, test_use
     with app.app_context():
         r1 = Resource.query.filter_by(user_id=test_user_id).order_by(Resource.id.desc()).first()
         telem1 = json.loads(r1.telemetry_json)
-        assert telem1['embedding_model'] == "v1/models/text-embedding-004"
+        assert telem1['embedding_model'] == "v1beta/models/gemini-embedding-2"
+        assert telem1['source_requested'] is True
+        assert telem1['retrieval_failed'] is False
 
     # Ungrounded request (no knowledge_source_id -> no embedding call)
     with patch('app.services.gemini.requests.post', return_value=_make_response(200, gemini_payload)):
@@ -147,6 +150,8 @@ def test_embedding_fallback_model_and_ungrounded_null(app, auth_client, test_use
         telem2 = json.loads(r2.telemetry_json)
         assert telem2['embedding_model'] is None
         assert telem2['grounded'] is False
+        assert telem2['source_requested'] is False
+        assert telem2['retrieval_failed'] is False
 
 
 def test_usage_metadata_does_not_leak_across_requests(app, auth_client, test_user_id):
@@ -672,3 +677,30 @@ def test_telemetry_report_honest_aggregation_and_formatting():
     empty_text = format_telemetry_report(empty_stats)
     assert "No resources found." in empty_text
     assert "Latency stats cover successful generations only." in empty_text
+
+
+def test_telemetry_report_excludes_retrieval_failed_from_splits():
+    """Rows with retrieval_failed=True are counted on their own line and excluded from grounded/ungrounded medians."""
+    from scripts.telemetry_report import aggregate_telemetry_stats, format_telemetry_report
+
+    rows = [
+        ('quiz', json.dumps({'grounded': True, 'retrieval_failed': False, 'total_ms': 10.0, 'generation_ms': 8.0, 'total_tokens': 100})),
+        ('quiz', json.dumps({'grounded': False, 'retrieval_failed': False, 'total_ms': 20.0, 'generation_ms': 15.0, 'total_tokens': 80})),
+        # retrieval_failed=True must NOT distort grounded or ungrounded counts/medians
+        ('quiz', json.dumps({'grounded': False, 'retrieval_failed': True, 'total_ms': 9999.0, 'generation_ms': 500.0, 'total_tokens': 900})),
+        ('quiz', json.dumps({'grounded': True, 'retrieval_failed': True, 'total_ms': 8888.0, 'generation_ms': 400.0, 'total_tokens': 700})),
+    ]
+
+    stats = aggregate_telemetry_stats(rows)
+    q = stats['quiz']
+    assert q['rows_total'] == 4
+    assert q['n_with_telemetry'] == 4
+    assert q['grounded_n'] == 1
+    assert q['ungrounded_n'] == 1
+    assert q['retrieval_failed_n'] == 2
+    assert q['grounded']['total_ms_med'] == pytest.approx(10.0)
+    assert q['ungrounded']['total_ms_med'] == pytest.approx(20.0)
+
+    report_text = format_telemetry_report(stats)
+    assert "[retrieval_failed]" in report_text
+    assert "2 (n<20)" in report_text

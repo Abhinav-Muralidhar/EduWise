@@ -81,6 +81,7 @@ def aggregate_telemetry_stats(rows):
                 'n_with_telemetry': 0,
                 'grounded_n': 0,
                 'ungrounded_n': 0,
+                'retrieval_failed_n': 0,
                 'all': _empty_bucket(),
                 'grounded': _empty_bucket(),
                 'ungrounded': _empty_bucket(),
@@ -107,17 +108,22 @@ def aggregate_telemetry_stats(rows):
         entry['n_with_telemetry'] += 1
         entry['all']['n'] += 1
 
-        grounded_flag = telem.get('grounded')
-        if grounded_flag is True:
-            entry['grounded_n'] += 1
-            split_bucket = entry['grounded']
-            split_bucket['n'] += 1
-        elif grounded_flag is False:
-            entry['ungrounded_n'] += 1
-            split_bucket = entry['ungrounded']
-            split_bucket['n'] += 1
-        else:
+        is_retrieval_failed = (telem.get('retrieval_failed') is True)
+        if is_retrieval_failed:
+            entry['retrieval_failed_n'] += 1
             split_bucket = None
+        else:
+            grounded_flag = telem.get('grounded')
+            if grounded_flag is True:
+                entry['grounded_n'] += 1
+                split_bucket = entry['grounded']
+                split_bucket['n'] += 1
+            elif grounded_flag is False:
+                entry['ungrounded_n'] += 1
+                split_bucket = entry['ungrounded']
+                split_bucket['n'] += 1
+            else:
+                split_bucket = None
 
         tot_ms = _to_numeric(telem.get('total_ms'))
         if tot_ms is not None:
@@ -152,6 +158,7 @@ def aggregate_telemetry_stats(rows):
             'n_with_telemetry': entry['n_with_telemetry'],
             'grounded_n': entry['grounded_n'],
             'ungrounded_n': entry['ungrounded_n'],
+            'retrieval_failed_n': entry['retrieval_failed_n'],
             'all': _summarize_bucket(entry['all']),
             'grounded': _summarize_bucket(entry['grounded']),
             'ungrounded': _summarize_bucket(entry['ungrounded']),
@@ -218,6 +225,15 @@ def format_telemetry_report(stats):
                 f"{_fmt_pair(sb['total_ms_med'], sb['total_ms_p95']):<20} | "
                 f"{_fmt_pair(sb['generation_ms_med'], sb['generation_ms_p95']):<18} | "
                 f"{_fmt_num(sb['theme_ms_med']):<12} | {_fmt_num(sb['avg_tokens']):<10}"
+            )
+
+        if data.get('retrieval_failed_n', 0) > 0:
+            lines.append(
+                f"{'  [retrieval_failed]':<24} | {'-':<10} | {_fmt_n(data['retrieval_failed_n']):<14} | "
+                f"{'-':<12} | {'-':<14} | "
+                f"{'-':<20} | "
+                f"{'-':<18} | "
+                f"{'-':<12} | {'-':<10}"
             )
 
     lines.append("=" * width)

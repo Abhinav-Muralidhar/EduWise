@@ -3,6 +3,7 @@ from app.extensions import db
 from app.models.knowledge_source import KnowledgeSource
 from app.utils.decorators import login_required
 from app.services.ingestion import ingest_knowledge_source
+from app.services.embeddings import EmbeddingError
 
 knowledge_bp = Blueprint('knowledge', __name__, url_prefix='/knowledge')
 
@@ -44,7 +45,15 @@ def upload_source():
         if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
             return jsonify({'success': True, 'message': msg, 'source': source.to_dict()})
         flash(msg, 'success')
+    except EmbeddingError as e:
+        db.session.rollback()
+        current_app.logger.warning("Knowledge ingestion failed during embedding: %s", e)
+        err_msg = "We couldn't index this document right now. Please try again later."
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+            return jsonify({'success': False, 'message': err_msg}), 503
+        flash(err_msg, 'error')
     except Exception as e:
+        db.session.rollback()
         current_app.logger.exception("Knowledge ingestion failed: %s", e)
         err_msg = str(e) or "Failed to process and index document."
         if request.headers.get('X-Requested-With') == 'XMLHttpRequest':

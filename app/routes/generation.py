@@ -6,7 +6,13 @@ from app.utils.decorators import login_required
 from app.utils.resource_helper import save_resource_to_db
 from app.services import gemini, pptx_builder, pdf_builder, embeddings
 from app.services.retrieval import get_relevant_chunks
-from app.utils.telemetry import build_telemetry_payload, resolve_sources_display, reset_telemetry_metrics
+from app.utils.telemetry import (
+    build_telemetry_payload,
+    resolve_sources_display,
+    reset_telemetry_metrics,
+    set_source_requested,
+    get_retrieval_failed,
+)
 from app.extensions import limiter
 
 generation_bp = Blueprint('generation', __name__)
@@ -56,6 +62,8 @@ def _validate_non_empty_text(value, field_name):
 def _get_rag_context_and_sources(user_id, query_text, knowledge_source_id=None):
     if not user_id or not knowledge_source_id:
         return None, [], [], 0.0
+
+    set_source_requested(True)
     
     try:
         source_id = int(knowledge_source_id) if str(knowledge_source_id).isdigit() else None
@@ -339,6 +347,8 @@ def present():
         save_resource_to_db(topic, 'explanation', file_data=None, telemetry=telemetry)
 
     sources_ctx = resolve_sources_display(telemetry, user_id)
+    if get_retrieval_failed():
+        flash("We couldn't search your notes right now, so this answer uses general knowledge.", "warning")
     flash("Explanation generated successfully!", "success")
     return render_template('explain.html', explanation=explanation, topic=topic, sources=sources, **sources_ctx)
 
@@ -410,6 +420,8 @@ def generate_quiz():
         save_resource_to_db(quiz_topic, 'quiz', file_data=None, content=quiz_payload, telemetry=telemetry)
     
     sources_ctx = resolve_sources_display(telemetry, user_id)
+    if get_retrieval_failed():
+        flash("We couldn't search your notes right now, so this answer uses general knowledge.", "warning")
     flash("Quiz generated successfully!", "success")
     return render_template('quiz.html', questions=questions, topic=quiz_topic, sources=sources, **sources_ctx)
 
@@ -494,6 +506,8 @@ def generate_flashcards():
         save_resource_to_db(topic, 'flashcard', file_data=None, content=cards_payload, telemetry=telemetry)
     
     sources_ctx = resolve_sources_display(telemetry, user_id)
+    if get_retrieval_failed():
+        flash("We couldn't search your notes right now, so this answer uses general knowledge.", "warning")
     flash("Flashcards generated successfully!", "success")
     return render_template('flashcards.html', flashcards=flashcards_data, sources=sources, **sources_ctx)
 
@@ -544,5 +558,7 @@ def summarize_text():
         save_resource_to_db(topic, 'summary', file_data=None, telemetry=telemetry)
 
     sources_ctx = resolve_sources_display(telemetry, user_id)
+    if get_retrieval_failed():
+        flash("We couldn't search your notes right now, so this answer uses general knowledge.", "warning")
     flash("Summary generated successfully!", "success")
     return render_template('summary.html', summary_text=summary, sources=sources, **sources_ctx)

@@ -1,14 +1,35 @@
 import json
+import threading
 from flask import current_app
 from app.models.chunk import KnowledgeChunk
 from app.models.knowledge_source import KnowledgeSource
 from app.services import gemini, embeddings
+
+_thread_local = threading.local()
+
+
+def set_source_requested(requested: bool):
+    _thread_local.source_requested = bool(requested)
+
+
+def get_source_requested() -> bool:
+    return bool(getattr(_thread_local, 'source_requested', False))
+
+
+def set_retrieval_failed(failed: bool):
+    _thread_local.retrieval_failed = bool(failed)
+
+
+def get_retrieval_failed() -> bool:
+    return bool(getattr(_thread_local, 'retrieval_failed', False))
 
 
 def reset_telemetry_metrics():
     """Clear per-request thread-local accumulators before each generation request."""
     gemini.reset_usage_metadata()
     embeddings.reset_last_embedding_model()
+    _thread_local.source_requested = False
+    _thread_local.retrieval_failed = False
 
 
 def _safe_int_token(val):
@@ -78,7 +99,9 @@ def build_telemetry_payload(retrieval_ms, generation_ms, total_ms, generation_mo
         "completion_tokens": completion_tokens,
         "total_tokens": total_tokens,
         "sources": sources_list,
-        "grounded": bool(grounded and len(sources_list) > 0)
+        "grounded": bool(grounded and len(sources_list) > 0),
+        "source_requested": get_source_requested(),
+        "retrieval_failed": get_retrieval_failed()
     }
 
 
