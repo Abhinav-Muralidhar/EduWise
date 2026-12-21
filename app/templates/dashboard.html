@@ -1369,17 +1369,33 @@
     }
 
     function addResourceToHistory(data) {
+        const resourceId = Number(data && data.id);
+        if (!data || Number.isNaN(resourceId) || !Number.isFinite(resourceId)) return;
+
         const emptyState = document.getElementById('emptyState');
         if (emptyState) emptyState.style.display = 'none';
 
         const historyContainer = document.querySelector('.space-y-2');
         if (!historyContainer) return;
-        if (document.querySelector(`.resource-row button[data-id="${data.id}"]`)) return;
+        if (document.querySelector(`.resource-row button[data-id="${resourceId}"]`)) return;
 
         let iconClass = 'r-icon-default';
         let faIcon = 'fa-brain';
         if (data.type === 'pptx') { iconClass = 'r-icon-pptx'; faIcon = 'fa-file-powerpoint'; }
         else if (data.type === 'pdf') { iconClass = 'r-icon-pdf'; faIcon = 'fa-file-pdf'; }
+
+        const safeTopic = escapeHtml(data.topic || '');
+        const safeType = escapeHtml(data.type || '');
+        const safeDate = escapeHtml(data.date || 'Just now');
+        const safeTypeLabel = data.type === 'pptx'
+            ? 'Presentation'
+            : (data.type === 'pdf'
+                ? 'Study Notes'
+                : (data.type === 'quiz'
+                    ? 'Quiz'
+                    : (data.type === 'flashcard'
+                        ? 'Flashcards'
+                        : escapeHtml((data.type || '').toUpperCase()))));
 
         const row = document.createElement('div');
         row.className = 'resource-row group';
@@ -1393,39 +1409,39 @@
             </div>
             <div class="flex-1 min-w-0">
                 ${['pptx', 'pdf'].includes(data.type) ? `
-                    <button type="button" data-id="${data.id}" data-type="${data.type}" data-topic="${(data.topic || '').replace(/"/g, '&quot;')}" onclick="openResourcePreviewFromBtn(this)" class="group/title block text-left w-full">
-                        <h3 class="text-[14px] font-semibold truncate group-hover/title:text-accent transition-colors cursor-pointer" style="color: var(--text-primary);">${data.topic}</h3>
+                    <button type="button" data-id="${resourceId}" data-type="${safeType}" data-topic="${safeTopic}" onclick="openResourcePreviewFromBtn(this)" class="group/title block text-left w-full">
+                        <h3 class="text-[14px] font-semibold truncate group-hover/title:text-accent transition-colors cursor-pointer" style="color: var(--text-primary);">${safeTopic}</h3>
                     </button>
                 ` : `
-                    <h3 class="text-[14px] font-semibold truncate" style="color: var(--text-primary);">${data.topic}</h3>
+                    <h3 class="text-[14px] font-semibold truncate" style="color: var(--text-primary);">${safeTopic}</h3>
                 `}
                 <p class="text-[11.5px] text-text-muted flex items-center gap-2 mt-0.5">
                     <span class="font-medium text-text-secondary">
-                        ${data.type === 'pptx' ? 'Presentation' : (data.type === 'pdf' ? 'Study Notes' : (data.type === 'quiz' ? 'Quiz' : (data.type === 'flashcard' ? 'Flashcards' : (data.type || '').toUpperCase())))}
+                        ${safeTypeLabel}
                     </span>
                     <span class="text-text-ghost opacity-60">&middot;</span>
                     <span class="inline-flex items-center gap-1.5 text-text-muted">
                         <i class="far fa-clock text-[10px] opacity-60"></i>
-                        <span>${data.date || 'Just now'}</span>
+                        <span>${safeDate}</span>
                     </span>
                 </p>
             </div>
             <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity duration-150">
-                <button onclick="toggleFavorite(event, ${data.id})" data-id="${data.id}"
+                <button onclick="toggleFavorite(event, ${resourceId})" data-id="${resourceId}"
                         class="w-7 h-7 rounded-md flex items-center justify-center transition-colors btn-fav inactive">
-                    <i id="fav-icon-${data.id}" class="far fa-star text-[11px]"></i>
+                    <i id="fav-icon-${resourceId}" class="far fa-star text-[11px]"></i>
                 </button>
                 ${['pptx', 'pdf'].includes(data.type) ? `
-                    <button data-id="${data.id}" data-type="${data.type}" data-topic="${(data.topic || '').replace(/"/g, '&quot;')}" onclick="openResourcePreviewFromBtn(this)"
+                    <button data-id="${resourceId}" data-type="${safeType}" data-topic="${safeTopic}" onclick="openResourcePreviewFromBtn(this)"
                         title="Preview"
                         class="w-7 h-7 rounded-md flex items-center justify-center transition-colors hover:bg-accent/10 hover:text-accent text-text-ghost">
                         <i class="fas fa-eye text-[10px]"></i>
                     </button>
-                    <a href="/download/${data.id}" class="btn-soft text-[12px] py-1.5 px-3">
+                    <a href="/download/${resourceId}" class="btn-soft text-[12px] py-1.5 px-3">
                         <i class="fas fa-download text-[10px] mr-1"></i> Download
                     </a>
                 ` : ''}
-                <button onclick="deleteResource(event, ${data.id})" data-id="${data.id}"
+                <button onclick="deleteResource(event, ${resourceId})" data-id="${resourceId}"
                         class="w-7 h-7 rounded-md flex items-center justify-center transition-colors hover:bg-coral/10 hover:text-coral text-text-ghost">
                     <i class="fas fa-trash-alt text-[10px]"></i>
                 </button>
@@ -1528,9 +1544,34 @@
         img.parentElement.innerHTML = '<div class="w-full h-full flex items-center justify-center p-4 text-xs font-mono opacity-50"><i class="fas fa-image mr-1.5"></i>Visual Preview</div>';
     };
 
+    function sanitizeImageUrl(rawUrl) {
+        if (!rawUrl || typeof rawUrl !== 'string') return null;
+        const trimmed = rawUrl.trim();
+        if (!/^https?:\/\//i.test(trimmed)) return null;
+        try {
+            const parsed = new URL(trimmed);
+            if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+                return parsed.href;
+            }
+        } catch (_) {}
+        return null;
+    }
+
+    function sanitizeCssColor(val, fallback) {
+        if (typeof val !== 'string') return fallback;
+        const trimmed = val.trim();
+        if (/^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(trimmed)) {
+            return trimmed;
+        }
+        if (/^rgba?\(\s*[\d.,\s%]+\s*\)$/i.test(trimmed)) {
+            return trimmed;
+        }
+        return fallback;
+    }
+
     function formatMathForPreview(str) {
         if (!str) return '';
-        return String(str)
+        return escapeHtml(String(str))
             .replace(/\\Delta/g, 'Δ')
             .replace(/\\alpha/g, 'α')
             .replace(/\\beta/g, 'β')
@@ -1865,12 +1906,12 @@
         });
 
         // Theme colors
-        const rawBg = activeSlideTheme['bg-color'] || '#FFFFFF';
+        const rawBg = sanitizeCssColor(activeSlideTheme['bg-color'], '#FFFFFF');
         const isDark = isDarkHex(rawBg);
-        const bgColor = isDark ? (isDarkHex(rawBg) ? rawBg : '#18181B') : (rawBg || '#FFFFFF');
-        const titleColor = activeSlideTheme['font-color-title'] || (isDark ? '#FFFFFF' : '#0F172A');
-        const bodyColor = activeSlideTheme['font-color-body'] || (isDark ? '#E2E8F0' : '#334155');
-        const accentColor = activeSlideTheme['accent-color'] || '#3B82F6';
+        const bgColor = sanitizeCssColor(rawBg, isDark ? '#18181B' : '#FFFFFF');
+        const titleColor = sanitizeCssColor(activeSlideTheme['font-color-title'], isDark ? '#FFFFFF' : '#0F172A');
+        const bodyColor = sanitizeCssColor(activeSlideTheme['font-color-body'], isDark ? '#E2E8F0' : '#334155');
+        const accentColor = sanitizeCssColor(activeSlideTheme['accent-color'], '#3B82F6');
 
         const cardBg = isDark ? 'rgba(255, 255, 255, 0.05)' : '#F8FAFC';
         const cardBorder = isDark ? 'rgba(255, 255, 255, 0.12)' : '#E2E8F0';
@@ -1878,6 +1919,10 @@
 
         stage.style.backgroundColor = bgColor;
         stage.style.borderColor = cardBorder;
+
+        const safeFooterTopic = escapeHtml(activeSlideTopic || 'Executive Brief');
+        const safeRawTopic = activeSlideTopic ? escapeHtml(activeSlideTopic) : '';
+        const safeImageUrl = sanitizeImageUrl(slide.image_url);
 
         const points = Array.isArray(slide.points) ? slide.points : [];
         const type = slide.slide_type || 'content';
@@ -1905,15 +1950,15 @@
                     </div>
                 </div>
                 <div class="flex items-center justify-between text-[10px] uppercase tracking-wider font-mono pt-3 border-t mt-4" style="border-color: ${cardBorder}; color: ${bodyColor}; opacity: 0.7;">
-                    <span class="truncate max-w-[65%]">${activeSlideTopic || 'Executive Brief'}</span>
+                    <span class="truncate max-w-[65%]">${safeFooterTopic}</span>
                     <span class="flex-shrink-0">Slide ${activeSlideIndex + 1} of ${activeSlideDeck.length}</span>
                 </div>
             `;
         } else if (type === 'thanks') {
             const thanksTitle = slide.title && !/thanks|thank you|untitled/i.test(slide.title) ? slide.title : 'Key Takeaways & Conclusion';
             const thanksSubtitle = points && points.length > 0
-                ? (activeSlideTopic ? `Core conclusions and actionable synthesis for ${activeSlideTopic}.` : 'Core conclusions and actionable synthesis based on synthesized findings.')
-                : (activeSlideTopic ? `Summary of key insights, strategic outcomes, and next steps for ${activeSlideTopic}.` : 'Summary of key insights, strategic outcomes, and next steps.');
+                ? (safeRawTopic ? `Core conclusions and actionable synthesis for ${safeRawTopic}.` : 'Core conclusions and actionable synthesis based on synthesized findings.')
+                : (safeRawTopic ? `Summary of key insights, strategic outcomes, and next steps for ${safeRawTopic}.` : 'Summary of key insights, strategic outcomes, and next steps.');
 
             slideHtml = `
                 <div class="flex-1 flex flex-col items-center justify-center text-center px-4 my-auto">
@@ -1943,7 +1988,7 @@
                 </div>
             `;
         } else {
-            const hasImage = Boolean(slide.image_url);
+            const hasImage = Boolean(safeImageUrl);
             const isSplitImage = (style === 'split_image' || hasImage) && style !== 'formula_callout' && style !== 'timeline_process';
             const isMath = style === 'formula_callout' || (!isSplitImage && points.some(p => /[=∑∫Δαβλμ^²³→√]/.test(p)));
             const isComparison = style === 'comparison_split' || (!isSplitImage && points.length === 2);
@@ -1959,7 +2004,7 @@
 
             let bodyContent = '';
 
-            if (isSplitImage && slide.image_url) {
+            if (isSplitImage && safeImageUrl) {
                 bodyContent = `
                     <div class="grid grid-cols-1 md:grid-cols-12 gap-4 sm:gap-6 my-auto items-stretch">
                         <!-- Left: Points Breakdown (7 cols on desktop) -->
@@ -1985,7 +2030,7 @@
                         <!-- Right: Visual Image Card (5 cols on desktop) -->
                         <div class="md:col-span-5 flex items-center justify-center">
                             <div class="w-full h-full min-h-[180px] sm:min-h-[220px] rounded-xl overflow-hidden border shadow-sm relative group flex items-center justify-center" style="border-color: ${cardBorder}; background: ${cardBg};">
-                                <img src="${slide.image_url}" alt="${(slide.title || 'Slide Image').replace(/"/g, '&quot;')}" 
+                                <img src="${escapeHtml(safeImageUrl)}" alt="${escapeHtml(slide.title || 'Slide Image')}" 
                                      class="w-full h-full object-cover rounded-xl transition-transform duration-300 group-hover:scale-105"
                                      loading="lazy"
                                      onerror="window.handleSlideImgError(this)" />
@@ -2088,7 +2133,7 @@
                     ${bodyContent}
                 </div>
                 <div class="flex items-center justify-between text-[10px] uppercase tracking-wider font-mono pt-3 border-t mt-4" style="border-color: ${cardBorder}; color: ${bodyColor}; opacity: 0.7;">
-                    <span class="truncate max-w-[65%]">${activeSlideTopic || 'Executive Brief'}</span>
+                    <span class="truncate max-w-[65%]">${safeFooterTopic}</span>
                     <span class="flex-shrink-0">Slide ${activeSlideIndex + 1} of ${activeSlideDeck.length}</span>
                 </div>
             `;

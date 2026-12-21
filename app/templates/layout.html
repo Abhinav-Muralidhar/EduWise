@@ -192,6 +192,16 @@
         const rawFlashes = flashText.trim() ? JSON.parse(flashText) : [];
         const flashData = rawFlashes.map(f => ({ category: f[0], message: f[1] }));
 
+        window.escapeHtml = function (str) {
+            if (str === null || str === undefined) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        };
+
         const toastContainer = document.getElementById('toast-container');
         window.showToast = function (message, category) {
             const toast = document.createElement('div');
@@ -200,7 +210,10 @@
             if (category === 'success') icon = '<i class="fas fa-check-circle text-xs" style="color:var(--olive)"></i>';
             if (category === 'error' || category === 'danger') icon = '<i class="fas fa-exclamation-circle text-xs" style="color:var(--coral)"></i>';
 
-            toast.innerHTML = `${icon} <span>${message}</span>`;
+            toast.innerHTML = icon + ' ';
+            const msgSpan = document.createElement('span');
+            msgSpan.textContent = message == null ? '' : String(message);
+            toast.appendChild(msgSpan);
             toastContainer.appendChild(toast);
             setTimeout(() => toast.classList.add('show'), 100);
             setTimeout(() => {
