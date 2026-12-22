@@ -313,7 +313,8 @@ def generate_quiz_content(topic_text, total_questions=10, rag_context=None):
         return []
     try:
         return json.loads(text)
-    except (json.JSONDecodeError, ValueError):
+    except (json.JSONDecodeError, ValueError) as e:
+        current_app.logger.warning("Error parsing Gemini quiz JSON: %s | raw=%r", e, text[:200])
         return []
 
 def generate_flashcards(topic_text, rag_context=None):
@@ -326,7 +327,8 @@ def generate_flashcards(topic_text, rag_context=None):
         return []
     try:
         return json.loads(text)
-    except (json.JSONDecodeError, ValueError):
+    except (json.JSONDecodeError, ValueError) as e:
+        current_app.logger.warning("Error parsing Gemini flashcards JSON: %s | raw=%r", e, text[:200])
         return []
 
 def generate_explanation(topic, rag_context=None):

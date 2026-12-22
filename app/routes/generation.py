@@ -84,7 +84,7 @@ def _get_rag_context_and_sources(user_id, query_text, knowledge_source_id=None):
     return rag_context, source_titles, chunks, retrieval_ms
 
 @generation_bp.route('/generate', methods=['POST'])
-@limiter.limit("10 per hour")
+@limiter.limit("10 per hour", key_func=_get_rate_limit_key)
 @login_required
 def generate_pptx():
     t_route_start = time.perf_counter()
@@ -193,7 +193,7 @@ def generate_pptx():
         return _generation_error("We couldn't generate slides right now. Please try again in a moment.")
 
 @generation_bp.route('/generate_pdf', methods=['POST'])
-@limiter.limit("10 per hour")
+@limiter.limit("10 per hour", key_func=_get_rate_limit_key)
 @login_required
 def generate_pdf():
     t_route_start = time.perf_counter()

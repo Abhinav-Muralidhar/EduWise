@@ -54,3 +54,48 @@ def test_pdf_generation_error_returns_friendly_response_and_logs(app, auth_clien
         assert "couldn't generate" in data["message"].lower()
 
     assert "PDF generation failed for topic 'Organic Chemistry'." in caplog.text
+
+
+def test_quiz_and_flashcards_json_parse_error_logs_warning(app, caplog):
+    from app.services import gemini
+
+    caplog.set_level(logging.WARNING)
+    bad_payload = "{invalid-json-" + ("x" * 220) + "-TAIL_SHOULD_NOT_APPEAR"
+
+    with app.app_context():
+        with patch("app.services.gemini._call_gemini", return_value=bad_payload):
+            assert gemini.generate_quiz_content("Thermodynamics") == []
+            assert gemini.generate_flashcards("Thermodynamics") == []
+
+    assert "Error parsing Gemini quiz JSON:" in caplog.text
+    assert "Error parsing Gemini flashcards JSON:" in caplog.text
+    assert bad_payload[:200] in caplog.text
+    assert "TAIL_SHOULD_NOT_APPEAR" not in caplog.text
+
+
+def test_pptx_and_pdf_rate_limit_use_get_rate_limit_key(app):
+    from app.extensions import limiter
+    from app.routes.generation import _get_rate_limit_key
+
+    with app.test_request_context():
+        pptx_limits = [
+            (str(lim.limit), lim.key_func)
+            for grp in limiter.limit_manager._decorated_limits["app.routes.generation.generate_pptx.generate_pptx"]
+            for lim in grp
+        ]
+        pdf_limits = [
+            (str(lim.limit), lim.key_func)
+            for grp in limiter.limit_manager._decorated_limits["app.routes.generation.generate_pdf.generate_pdf"]
+            for lim in grp
+        ]
+
+    assert ("10 per 1 hour", _get_rate_limit_key) in pptx_limits
+    assert ("10 per 1 hour", _get_rate_limit_key) in pdf_limits
+
+    with app.test_request_context("/", environ_base={"REMOTE_ADDR": "203.0.113.5"}):
+        assert _get_rate_limit_key() == "ip:203.0.113.5"
+
+    with app.test_request_context("/", environ_base={"REMOTE_ADDR": "203.0.113.5"}):
+        from flask import session
+        session["user_id"] = 42
+        assert _get_rate_limit_key() == "user:42"
