@@ -4,19 +4,23 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>EduWise — AI-Powered Study & Learning Studio</title>
-    <meta name="description" content="EduWise transforms your lecture notes, PDFs, and textbooks into interactive quizzes, tactile flashcards, and structured presentation slides using grounded RAG.">
-    <meta name="keywords" content="AI study tools, RAG learning, lecture to quiz, PDF notes summary, flashcard generator, slide deck maker, Abhinav Muralidhar, Abhinav M, EduWise">
-    <meta name="author" content="Abhinav M (Abhinav Muralidhar)">
+    <title>EduWise: AI Study Studio by Abhinav Muralidhar (Abhinav M)</title>
+    <meta name="google-site-verification" content="JK4Orf2ATT2gYrBtxc_oYT5suvJSk8QTv7dMAyB722o" />
+    <meta name="description"
+        content="EduWise turns lecture notes, PDFs, and textbooks into quizzes, flashcards, and slides using grounded RAG, by Abhinav Muralidhar (Abhinav M).">
+    <meta name="keywords"
+        content="AI study tools, RAG learning, lecture to quiz, PDF notes summary, flashcard generator, slide deck maker, Abhinav Muralidhar, Abhinav M, EduWise">
+    <meta name="author" content="Abhinav Muralidhar (Abhinav M)">
     <meta name="robots" content="index, follow">
-    <link rel="canonical" href="{{ request.base_url }}">
+    <link rel="canonical" href="https://eduwise-i8v3.onrender.com/">
 
     <!-- Open Graph / Social Cards -->
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="EduWise">
-    <meta property="og:url" content="{{ request.base_url }}">
+    <meta property="og:url" content="https://eduwise-i8v3.onrender.com/">
     <meta property="og:title" content="EduWise — AI-Powered Study & Learning Studio">
-    <meta property="og:description" content="Deep learning tools for serious minds. Synthesize dense course notes into sharp quizzes, tactile flashcards, and slides with grounded RAG.">
+    <meta property="og:description"
+        content="Deep learning tools for serious minds. Synthesize dense course notes into sharp quizzes, tactile flashcards, and slides with grounded RAG.">
     <meta property="og:image" content="{{ url_for('static', filename='images/og-preview.jpg', _external=True) }}">
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="675">
@@ -24,10 +28,44 @@
 
     <!-- Twitter / X -->
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:url" content="{{ request.base_url }}">
+    <meta name="twitter:url" content="https://eduwise-i8v3.onrender.com/">
     <meta name="twitter:title" content="EduWise — AI-Powered Study & Learning Studio">
-    <meta name="twitter:description" content="Deep learning tools for serious minds. Synthesize dense course notes into sharp quizzes, tactile flashcards, and slides.">
+    <meta name="twitter:description"
+        content="Deep learning tools for serious minds. Synthesize dense course notes into sharp quizzes, tactile flashcards, and slides.">
     <meta name="twitter:image" content="{{ url_for('static', filename='images/og-preview.jpg', _external=True) }}">
+
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "EduWise",
+      "url": "https://eduwise-i8v3.onrender.com/",
+      "description": "EduWise turns lecture notes, PDFs, and textbooks into quizzes, flashcards, and slides using grounded RAG, by Abhinav Muralidhar (Abhinav M).",
+      "applicationCategory": "EducationalApplication",
+      "author": {
+        "@type": "Person",
+        "name": "Abhinav Muralidhar",
+        "alternateName": "Abhinav M",
+        "url": "https://github.com/Abhinav-Muralidhar",
+        "sameAs": [
+          "https://github.com/Abhinav-Muralidhar",
+          "https://linkedin.com/in/Abhinav-Muralidhar",
+          "https://huggingface.co/AbhinavMuralidhar"
+        ]
+      },
+      "creator": {
+        "@type": "Person",
+        "name": "Abhinav Muralidhar",
+        "alternateName": "Abhinav M",
+        "url": "https://github.com/Abhinav-Muralidhar",
+        "sameAs": [
+          "https://github.com/Abhinav-Muralidhar",
+          "https://linkedin.com/in/Abhinav-Muralidhar",
+          "https://huggingface.co/AbhinavMuralidhar"
+        ]
+      }
+    }
+    </script>
 
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-ZW08X3P4KT"></script>
@@ -103,15 +141,18 @@
                 </button>
 
                 {% if session.user_id %}
-                <a href="{{ url_for('dashboard.index') }}" class="btn-primary !text-xs !py-1.5 sm:!py-2 !px-3 sm:!px-4 flex-shrink-0">
+                <a href="{{ url_for('dashboard.index') }}"
+                    class="btn-primary !text-xs !py-1.5 sm:!py-2 !px-3 sm:!px-4 flex-shrink-0">
                     <span>Workspace</span>
                     <i class="fas fa-arrow-right text-[10px]"></i>
                 </a>
                 {% else %}
-                <a href="{{ url_for('auth.login') }}" class="btn-ghost !text-xs !font-semibold !px-2.5 sm:!px-3 flex-shrink-0">
+                <a href="{{ url_for('auth.login') }}"
+                    class="btn-ghost !text-xs !font-semibold !px-2.5 sm:!px-3 flex-shrink-0">
                     Log In
                 </a>
-                <a href="{{ url_for('auth.signup') }}" class="btn-primary !text-xs !py-1.5 sm:!py-2 !px-3 sm:!px-4 whitespace-nowrap flex-shrink-0">
+                <a href="{{ url_for('auth.signup') }}"
+                    class="btn-primary !text-xs !py-1.5 sm:!py-2 !px-3 sm:!px-4 whitespace-nowrap flex-shrink-0">
                     Get Started
                 </a>
                 {% endif %}
@@ -289,10 +330,16 @@
                 <span class="font-heading font-bold text-base tracking-tight"
                     style="color: var(--text-primary);">EduWise</span>
             </div>
-            <p class="text-xs" style="color: var(--text-muted);">&copy;
-                <script>document.write(new Date().getFullYear())</script> EduWise &middot; Thoughtful AI learning
-                studio.
-            </p>
+            <div class="text-center">
+                <p class="text-xs" style="color: var(--text-muted);">&copy;
+                    <script>document.write(new Date().getFullYear())</script> EduWise &middot; Thoughtful AI learning
+                    studio.
+                </p>
+                <p class="text-xs mt-1" style="color: var(--text-muted);">
+                    Built by <a href="https://github.com/Abhinav-Muralidhar" target="_blank" rel="noopener"
+                        class="hover:underline" style="color: var(--text-muted);">Abhinav Muralidhar</a>
+                </p>
+            </div>
             <div class="flex flex-wrap items-center gap-5 sm:gap-6 text-xs font-semibold">
                 <a href="{{ url_for('dashboard.about') }}" class="hover:underline transition-colors"
                     style="color: var(--text-muted);">About</a>
