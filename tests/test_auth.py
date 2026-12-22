@@ -188,3 +188,103 @@ def test_session_version_rejection_after_password_change(client, app, test_user_
     res_stale = client.get('/dashboard', follow_redirects=False)
     assert res_stale.status_code == 302
     assert '/login' in res_stale.headers['Location']
+
+
+def test_signup_password_max_length(client, app):
+    too_long = 'a' * 129
+    res_rej = client.post('/signup', data={
+        'username': 'maxlenuser1',
+        'email': 'maxlen1@example.com',
+        'password': too_long,
+        'confirm_password': too_long
+    }, follow_redirects=True)
+    assert b"Password must be 128 characters or fewer." in res_rej.data
+    with app.app_context():
+        assert User.query.filter_by(username='maxlenuser1').first() is None
+
+    max_valid = 'a' * 128
+    res_ok = client.post('/signup', data={
+        'username': 'maxlenuser2',
+        'email': 'maxlen2@example.com',
+        'password': max_valid,
+        'confirm_password': max_valid
+    }, follow_redirects=False)
+    assert res_ok.status_code == 302
+    assert '/login' in res_ok.headers['Location']
+    with app.app_context():
+        assert User.query.filter_by(username='maxlenuser2').first() is not None
+
+
+def test_reset_password_max_length(client, app, test_user_id):
+    import hashlib
+    from datetime import datetime, timedelta, timezone
+
+    plain_token = "max-len-reset-token"
+    token_hash = hashlib.sha256(plain_token.encode('utf-8')).hexdigest()
+
+    with app.app_context():
+        user = db.session.get(User, test_user_id)
+        user.reset_token = token_hash
+        user.reset_token_expiry = datetime.now(timezone.utc) + timedelta(minutes=15)
+        db.session.commit()
+
+    too_long = 'b' * 129
+    res_rej = client.post(f'/reset-password/{plain_token}', data={
+        'password': too_long,
+        'confirm_password': too_long
+    }, follow_redirects=False)
+    assert res_rej.status_code == 200
+    assert b"Password must be 128 characters or fewer." in res_rej.data
+    with app.app_context():
+        assert db.session.get(User, test_user_id).reset_token == token_hash
+
+    max_valid = 'b' * 128
+    res_ok = client.post(f'/reset-password/{plain_token}', data={
+        'password': max_valid,
+        'confirm_password': max_valid
+    }, follow_redirects=False)
+    assert res_ok.status_code == 302
+    assert '/login' in res_ok.headers['Location']
+
+
+def test_change_password_max_length(auth_client):
+    too_long = 'c' * 129
+    res_rej = auth_client.post('/profile/change-password', data={
+        'current_password': 'password123',
+        'new_password': too_long,
+        'confirm_password': too_long
+    }, follow_redirects=True)
+    assert b"New password must be 128 characters or fewer." in res_rej.data
+
+    max_valid = 'c' * 128
+    res_ok = auth_client.post('/profile/change-password', data={
+        'current_password': 'password123',
+        'new_password': max_valid,
+        'confirm_password': max_valid
+    }, follow_redirects=True)
+    assert b"Password updated successfully!" in res_ok.data
+
+
+def test_reset_email_timeout_and_expiry_text(app, monkeypatch):
+    from unittest.mock import MagicMock, patch
+    from app.services.email import send_reset_email
+
+    monkeypatch.setitem(app.config, "MAIL_USERNAME", "noreply@example.com")
+    monkeypatch.setitem(app.config, "MAIL_PASSWORD", "app-pass")
+
+    mock_server = MagicMock()
+    mock_ctx = MagicMock()
+    mock_ctx.__enter__.return_value = mock_server
+
+    with app.app_context():
+        with patch("app.services.email.smtplib.SMTP_SSL", return_value=mock_ctx) as mock_smtp:
+            ok = send_reset_email("student@example.com", "https://example.com/reset/tok")
+
+    assert ok is True
+    mock_smtp.assert_called_once_with("smtp.gmail.com", 465, timeout=10)
+    sent_msg = mock_server.send_message.call_args[0][0]
+    parts = [part.get_payload(decode=True).decode("utf-8") for part in sent_msg.get_payload()]
+    assert len(parts) == 2
+    for body in parts:
+        assert "15 minutes" in body
+        assert "1 hour" not in body

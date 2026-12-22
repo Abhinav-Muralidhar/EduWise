@@ -22,7 +22,7 @@ def send_reset_email(to_email, reset_url):
     text_body = f"""Hi,
 
 You requested a password reset for your EduWise account.
-Click the link below to set a new password (valid for 1 hour):
+Click the link below to set a new password (valid for 15 minutes):
 
 {reset_url}
 
@@ -45,7 +45,7 @@ If you didn't request this, you can safely ignore this email.
             <h3 style="color: #1B1F3B; margin: 0 0 8px; font-size: 18px;">Reset your password</h3>
             <p style="color: #4A4E6E; font-size: 14px; line-height: 1.6; margin: 0 0 24px;">
                 We received a request to reset your password. Click the button below to choose a new one.
-                This link expires in <strong>1 hour</strong>.
+                This link expires in <strong>15 minutes</strong>.
             </p>
 
             <a href="{reset_url}"
@@ -69,7 +69,7 @@ If you didn't request this, you can safely ignore this email.
     msg.attach(MIMEText(html_body, 'html'))
 
     try:
-        with smtplib.SMTP_SSL('smtp.gmail.com', 465) as server:
+        with smtplib.SMTP_SSL('smtp.gmail.com', 465, timeout=10) as server:
             server.login(sender, password)
             server.send_message(msg)
         current_app.logger.info("Password reset email sent successfully.")

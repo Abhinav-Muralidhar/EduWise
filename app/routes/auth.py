@@ -38,6 +38,10 @@ def signup():
             flash("Password must be at least 8 characters.", "danger")
             return redirect(url_for('auth.signup'))
 
+        if len(password) > 128:
+            flash("Password must be 128 characters or fewer.", "danger")
+            return redirect(url_for('auth.signup'))
+
         if password != confirm_password:
             flash("Passwords do not match.", "danger")
             return redirect(url_for('auth.signup'))
@@ -157,6 +161,9 @@ def reset_password(token):
         if len(password) < 8:
             flash("Password must be at least 8 characters.", "danger")
             return render_template('reset_password.html', token=token)
+        if len(password) > 128:
+            flash("Password must be 128 characters or fewer.", "danger")
+            return render_template('reset_password.html', token=token)
         if password != confirm:
             flash("Passwords do not match.", "danger")
             return render_template('reset_password.html', token=token)
@@ -240,6 +247,9 @@ def change_password():
         return redirect(url_for('auth.profile'))
     if len(new_pw) < 8:
         flash("New password must be at least 8 characters.", "danger")
+        return redirect(url_for('auth.profile'))
+    if len(new_pw) > 128:
+        flash("New password must be 128 characters or fewer.", "danger")
         return redirect(url_for('auth.profile'))
     if new_pw != confirm_pw:
         flash("New passwords do not match.", "danger")
