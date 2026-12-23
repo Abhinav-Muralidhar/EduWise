@@ -301,6 +301,100 @@ def generate_detailed_content(topic, customization, theme_data, rag_context=None
     
     return _call_gemini(prompt)
 
+def _validate_quiz_items(data, total_dropped_label="quiz"):
+    if not isinstance(data, list):
+        current_app.logger.warning(
+            "Expected list from Gemini %s JSON, got %s",
+            total_dropped_label,
+            type(data).__name__,
+        )
+        return []
+
+    valid = []
+    dropped = 0
+    for item in data:
+        if not isinstance(item, dict):
+            dropped += 1
+            continue
+
+        question = item.get("question")
+        options = item.get("options")
+        raw_idx = item["answer_index"] if "answer_index" in item else item.get("correct_index")
+
+        if not isinstance(question, str) or not question.strip():
+            dropped += 1
+            continue
+        if (
+            not isinstance(options, list)
+            or len(options) < 2
+            or not all(isinstance(opt, str) and opt.strip() for opt in options)
+        ):
+            dropped += 1
+            continue
+
+        if isinstance(raw_idx, bool):
+            dropped += 1
+            continue
+        if isinstance(raw_idx, int):
+            idx = raw_idx
+        elif isinstance(raw_idx, str) and re.fullmatch(r"\d+", raw_idx.strip()):
+            idx = int(raw_idx.strip())
+        else:
+            dropped += 1
+            continue
+
+        if not (0 <= idx < len(options)):
+            dropped += 1
+            continue
+
+        normalized = dict(item)
+        normalized["answer_index"] = idx
+        normalized["correct_index"] = idx
+        valid.append(normalized)
+
+    if dropped:
+        current_app.logger.warning(
+            "Dropped %d invalid Gemini %s item(s); keeping %d",
+            dropped,
+            total_dropped_label,
+            len(valid),
+        )
+    return valid
+
+
+def _validate_flashcard_items(data):
+    if not isinstance(data, list):
+        current_app.logger.warning(
+            "Expected list from Gemini flashcards JSON, got %s",
+            type(data).__name__,
+        )
+        return []
+
+    valid = []
+    dropped = 0
+    for item in data:
+        if not isinstance(item, dict):
+            dropped += 1
+            continue
+        question = item.get("question")
+        answer = item.get("answer")
+        if (
+            not isinstance(question, str) or not question.strip()
+            or not isinstance(answer, str) or not answer.strip()
+        ):
+            dropped += 1
+            continue
+        valid.append(item)
+
+    if dropped:
+        current_app.logger.warning(
+            "Dropped %d invalid Gemini flashcards item(s); keeping %d",
+            dropped,
+            len(valid),
+        )
+    return valid
+
+
 def generate_quiz_content(topic_text, total_questions=10, rag_context=None):
     rag_block = _format_rag_block(rag_context)
     prompt = f"{rag_block}Generate a comprehensive quiz based on this content: '{topic_text[:4000]}'.\n"
@@ -312,10 +406,11 @@ def generate_quiz_content(topic_text, total_questions=10, rag_context=None):
     if not text:
         return []
     try:
-        return json.loads(text)
+        parsed = json.loads(text)
     except (json.JSONDecodeError, ValueError) as e:
         current_app.logger.warning("Error parsing Gemini quiz JSON: %s | raw=%r", e, text[:200])
         return []
+    return _validate_quiz_items(parsed)
 
 def generate_flashcards(topic_text, rag_context=None):
     rag_block = _format_rag_block(rag_context)
@@ -326,10 +421,11 @@ def generate_flashcards(topic_text, rag_context=None):
     if not text:
         return []
     try:
-        return json.loads(text)
+        parsed = json.loads(text)
     except (json.JSONDecodeError, ValueError) as e:
         current_app.logger.warning("Error parsing Gemini flashcards JSON: %s | raw=%r", e, text[:200])
         return []
+    return _validate_flashcard_items(parsed)
 
 def generate_explanation(topic, rag_context=None):
     rag_block = _format_rag_block(rag_context)

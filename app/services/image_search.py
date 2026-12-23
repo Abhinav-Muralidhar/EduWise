@@ -1,8 +1,22 @@
+import io
 import requests
 import tempfile
 import os
 import urllib.parse
 from flask import current_app
+from PIL import Image
+
+_PPTX_SUPPORTED_FORMATS = {
+    'BMP': '.bmp',
+    'GIF': '.gif',
+    'JPEG': '.jpg',
+    'PNG': '.png',
+    'TIFF': '.tiff',
+    'WMF': '.wmf',
+}
+
+MAX_IMAGE_BYTES = 8 * 1024 * 1024
+MAX_IMAGE_PIXELS = 20_000_000
 
 def get_image_urls_for_topic_google(query):
     """
@@ -65,10 +79,48 @@ def download_image_to_tempfile(image_url):
             current_app.logger.debug("Skipping download, non-image content type: %s from %s", content_type, image_url)
             return None
 
-        temp_file = tempfile.NamedTemporaryFile(delete=False, suffix='.jpg')
-        for chunk in response.iter_content(1024):
-            temp_file.write(chunk)
-        temp_file.close()
+        chunks = []
+        total_bytes = 0
+        for chunk in response.iter_content(8192):
+            if not chunk:
+                continue
+            total_bytes += len(chunk)
+            if total_bytes > MAX_IMAGE_BYTES:
+                current_app.logger.warning(
+                    "Skipping image exceeding max bytes (%d > %d) from %s",
+                    total_bytes, MAX_IMAGE_BYTES, image_url,
+                )
+                return None
+            chunks.append(chunk)
+        raw_bytes = b"".join(chunks)
+
+        img = Image.open(io.BytesIO(raw_bytes))
+        width, height = img.size
+        if width * height > MAX_IMAGE_PIXELS:
+            current_app.logger.warning(
+                "Skipping image exceeding max pixels (%dx%d > %d) from %s",
+                width, height, MAX_IMAGE_PIXELS, image_url,
+            )
+            return None
+        img.load()
+        fmt = (img.format or '').upper()
+
+        if fmt in _PPTX_SUPPORTED_FORMATS:
+            suffix = _PPTX_SUPPORTED_FORMATS[fmt]
+            data_to_write = raw_bytes
+        else:
+            if img.mode not in ('RGB', 'RGBA', 'L', 'P'):
+                img = img.convert('RGBA')
+            out_buf = io.BytesIO()
+            img.save(out_buf, format='PNG')
+            suffix = '.png'
+            data_to_write = out_buf.getvalue()
+
+        temp_file = tempfile.NamedTemporaryFile(delete=False, suffix=suffix)
+        try:
+            temp_file.write(data_to_write)
+        finally:
+            temp_file.close()
         return temp_file.name
     except Exception as e:
         current_app.logger.exception("Error downloading image: %s", e)
