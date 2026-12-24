@@ -326,6 +326,9 @@ def present():
         flash("We couldn't generate an explanation right now. Please try again in a moment.", "danger")
         return redirect(url_for('dashboard.index') if user_id else url_for('dashboard.home'))
     explanation = gemini.clean_generated_text(explanation)
+    if not explanation:
+        flash("We couldn't generate an explanation right now. Please try again in a moment.", "danger")
+        return redirect(url_for('dashboard.index') if user_id else url_for('dashboard.home'))
 
     telemetry = None
     try:
@@ -344,7 +347,11 @@ def present():
         current_app.logger.warning("Telemetry collection error in explain: %s", te)
 
     if user_id:
-        save_resource_to_db(topic, 'explanation', file_data=None, telemetry=telemetry)
+        explanation_payload = {
+            'explanation': explanation,
+            'sources': sources,
+        }
+        save_resource_to_db(topic, 'explanation', file_data=None, content=explanation_payload, telemetry=telemetry)
 
     sources_ctx = resolve_sources_display(telemetry, user_id)
     if get_retrieval_failed():
@@ -536,6 +543,9 @@ def summarize_text():
         flash("We couldn't generate a summary right now. Please try again in a moment.", "danger")
         return redirect(url_for('dashboard.index') if user_id else url_for('dashboard.home'))
     summary = gemini.clean_generated_text(summary)
+    if not summary:
+        flash("We couldn't generate a summary right now. Please try again in a moment.", "danger")
+        return redirect(url_for('dashboard.index') if user_id else url_for('dashboard.home'))
 
     telemetry = None
     try:
@@ -552,10 +562,6 @@ def summarize_text():
         )
     except Exception as te:
         current_app.logger.warning("Telemetry collection error in summarize: %s", te)
-        
-    topic = f"Summary of: {text_to_summarize[:50]}..."
-    if user_id:
-        save_resource_to_db(topic, 'summary', file_data=None, telemetry=telemetry)
 
     sources_ctx = resolve_sources_display(telemetry, user_id)
     if get_retrieval_failed():

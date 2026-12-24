@@ -24,8 +24,8 @@ def index():
     search_query = ''
     showing_favorites = False
     
-    # Client-side JS handles filtering, fetch all entries
-    resources = Resource.query.filter_by(user_id=user_id).order_by(Resource.created_at.desc()).all()
+    # Client-side JS handles filtering, fetch visible entries
+    resources = Resource.visible_for_user(user_id).order_by(Resource.created_at.desc()).all()
     knowledge_sources = KnowledgeSource.query.filter_by(user_id=user_id).order_by(KnowledgeSource.created_at.desc()).all()
     
     # Filter by resource type for tabs
@@ -176,6 +176,13 @@ def view_resource(resource_id):
     elif resource.resource_type == 'flashcard':
         flashcards = data.get('flashcards', []) if isinstance(data, dict) else data
         return render_template('flashcards.html', flashcards=flashcards, sources=sources, **sources_ctx)
+
+    elif resource.resource_type == 'explanation':
+        explanation = data.get('explanation', '') if isinstance(data, dict) else str(data)
+        if not isinstance(explanation, str) or not explanation.strip():
+            flash("Unable to load saved resource content.", "danger")
+            return redirect(url_for('dashboard.index'))
+        return render_template('explain.html', explanation=explanation, topic=resource.topic, sources=sources, **sources_ctx)
 
     return redirect(url_for('dashboard.index'))
 

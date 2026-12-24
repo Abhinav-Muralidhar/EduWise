@@ -335,3 +335,163 @@ def test_privacy_page_disclosures(client):
     assert b'Deleting a Saved Resource' in res.data
 
 
+def test_save_and_reopen_explanation_without_gemini_and_with_passages(auth_client, app, test_user_id):
+    import json
+    from app.extensions import db
+    from app.models.chunk import KnowledgeChunk
+    from app.models.resource import Resource
+
+    with app.app_context():
+        ks = KnowledgeSource(user_id=test_user_id, title="Quantum Intro", chunk_count=1)
+        db.session.add(ks)
+        db.session.flush()
+        chunk = KnowledgeChunk(
+            source_id=ks.id,
+            content="Wave-particle duality describes quantum entities exhibiting both wave and particle traits.",
+            chunk_index=0,
+            embedding=[0.1] * 768,
+        )
+        db.session.add(chunk)
+        db.session.commit()
+        ks_id = ks.id
+
+    with patch('app.services.retrieval.embed_query', return_value=[0.1] * 768), \
+         patch('app.services.gemini.generate_explanation', return_value="Light behaves like both a wave and a particle."):
+        res_gen = auth_client.post('/present', data={
+            'topic': 'Wave-Particle Duality',
+            'knowledge_source_id': str(ks_id),
+        })
+        assert res_gen.status_code == 200
+        assert b"Light behaves like both a wave and a particle." in res_gen.data
+
+    with app.app_context():
+        saved = Resource.query.filter_by(user_id=test_user_id, resource_type='explanation').one()
+        res_id = saved.id
+        payload = json.loads(saved.content_json)
+        assert payload['explanation'] == "Light behaves like both a wave and a particle."
+        assert payload['sources'] == ["Quantum Intro"]
+
+    res_dash = auth_client.get('/dashboard')
+    assert res_dash.status_code == 200
+    assert f'/resource/{res_id}'.encode() in res_dash.data
+    assert b'Open' in res_dash.data
+
+    with patch('app.services.gemini.generate_explanation', side_effect=AssertionError("Gemini must not be called")), \
+         patch('app.services.gemini._call_gemini', side_effect=AssertionError("Gemini must not be called")):
+        res_open = auth_client.get(f'/resource/{res_id}')
+        assert res_open.status_code == 200
+        assert b"Light behaves like both a wave and a particle." in res_open.data
+        assert b"Grounded in: Quantum Intro" in res_open.data
+        assert b"Passages provided to the model" in res_open.data
+        assert b"Wave-particle duality describes quantum entities" in res_open.data
+
+
+def test_explanation_empty_or_failed_gemini_not_saved(auth_client, app, test_user_id):
+    from app.models.resource import Resource
+
+    for bad_output in (None, "``` ```", "###   "):
+        with patch('app.services.gemini._call_gemini', return_value=bad_output):
+            res = auth_client.post('/present', data={'topic': 'Failing Topic'}, follow_redirects=False)
+            assert res.status_code == 302
+            assert '/dashboard' in res.headers['Location']
+            with auth_client.session_transaction() as sess:
+                flashes = [msg for _, msg in sess.get('_flashes', [])]
+            assert any("couldn't generate an explanation" in m.lower() for m in flashes)
+
+    with app.app_context():
+        assert Resource.query.filter_by(user_id=test_user_id, resource_type='explanation').count() == 0
+
+
+def test_explanation_owner_isolation_and_xss_inert(client, auth_client, app, test_user_id):
+    import json
+    from app.extensions import db
+    from app.models.resource import Resource
+    from app.models.user import User
+    from werkzeug.security import generate_password_hash
+
+    xss_text = "Safe intro </script><img src=x onerror=alert(1)> safe end"
+    with app.app_context():
+        res_obj = Resource(
+            user_id=test_user_id,
+            resource_type='explanation',
+            topic='XSS Test',
+            content_json=json.dumps({'explanation': xss_text, 'sources': []}),
+        )
+        other = User(username='otherexp', email='otherexp@example.com', password=generate_password_hash('pass12345'), session_version=1)
+        db.session.add_all([res_obj, other])
+        db.session.commit()
+        res_id = res_obj.id
+        other_id = other.id
+
+    res_owner = auth_client.get(f'/resource/{res_id}')
+    assert res_owner.status_code == 200
+    assert b'</script><img' not in res_owner.data
+    assert b'<img src=x onerror=alert(1)>' not in res_owner.data
+    assert b'\\u003c/script\\u003e\\u003cimg src=x onerror=alert(1)\\u003e' in res_owner.data
+
+    with client.session_transaction() as sess:
+        sess['user_id'] = other_id
+        sess['username'] = 'otherexp'
+        sess['session_version'] = 1
+
+    res_other = client.get(f'/resource/{res_id}')
+    assert res_other.status_code == 404
+
+
+def test_summary_not_saved_to_database(auth_client, app, test_user_id):
+    from app.models.resource import Resource
+
+    with patch('app.services.gemini.generate_summary', return_value="Concise summary sentence."):
+        res = auth_client.post('/summarize_text', data={'text': 'Long lecture notes about cellular respiration.'})
+        assert res.status_code == 200
+        assert b"Concise summary sentence." in res.data
+
+    with app.app_context():
+        assert Resource.query.filter_by(user_id=test_user_id, resource_type='summary').count() == 0
+        assert Resource.query.filter_by(user_id=test_user_id).count() == 0
+
+
+def test_hidden_legacy_summary_and_empty_explanation_rows_excluded_everywhere(auth_client, app, test_user_id):
+    import json
+    from app.extensions import db
+    from app.models.resource import Resource
+
+    with app.app_context():
+        legacy_summary = Resource(user_id=test_user_id, resource_type='summary', topic='Old Summary Row', content_json=None, is_favorite=True)
+        legacy_expl = Resource(user_id=test_user_id, resource_type='explanation', topic='Old Empty Explanation', content_json=None, is_favorite=True)
+        saved_expl = Resource(
+            user_id=test_user_id,
+            resource_type='explanation',
+            topic='Saved Explanation Row',
+            content_json=json.dumps({'explanation': 'Stored body', 'sources': []}),
+            is_favorite=False,
+        )
+        saved_quiz = Resource(
+            user_id=test_user_id,
+            resource_type='quiz',
+            topic='Saved Quiz Row',
+            content_json=json.dumps({'questions': [], 'sources': []}),
+            is_favorite=False,
+        )
+        db.session.add_all([legacy_summary, legacy_expl, saved_expl, saved_quiz])
+        db.session.commit()
+
+    res_dash = auth_client.get('/dashboard')
+    assert res_dash.status_code == 200
+    assert b"Old Summary Row" not in res_dash.data
+    assert b"Old Empty Explanation" not in res_dash.data
+    assert b"Saved Explanation Row" in res_dash.data
+    assert b"Saved Quiz Row" in res_dash.data
+    assert b"2 Saved" in res_dash.data
+
+    res_prof = auth_client.get('/profile')
+    assert res_prof.status_code == 200
+    assert b">2</div>" in res_prof.data
+    assert b">0</div>" in res_prof.data
+
+    with app.app_context():
+        # Rows are hidden, not deleted
+        assert Resource.query.filter_by(user_id=test_user_id).count() == 4
+
+
+

@@ -191,15 +191,16 @@ def profile():
         flash("User not found.", "danger")
         return redirect(url_for('auth.login'))
 
+    visible_q = Resource.visible_for_user(user.id)
     stats = {
-        'total': Resource.query.filter_by(user_id=user.id).count(),
-        'pptx': Resource.query.filter_by(user_id=user.id, resource_type='pptx').count(),
-        'pdf': Resource.query.filter_by(user_id=user.id, resource_type='pdf').count(),
-        'quiz': Resource.query.filter_by(user_id=user.id, resource_type='quiz').count(),
-        'flashcard': Resource.query.filter_by(user_id=user.id, resource_type='flashcard').count(),
-        'explanation': Resource.query.filter_by(user_id=user.id, resource_type='explanation').count(),
-        'summary': Resource.query.filter_by(user_id=user.id, resource_type='summary').count(),
-        'favorites': Resource.query.filter_by(user_id=user.id, is_favorite=True).count(),
+        'total': visible_q.count(),
+        'pptx': visible_q.filter(Resource.resource_type == 'pptx').count(),
+        'pdf': visible_q.filter(Resource.resource_type == 'pdf').count(),
+        'quiz': visible_q.filter(Resource.resource_type == 'quiz').count(),
+        'flashcard': visible_q.filter(Resource.resource_type == 'flashcard').count(),
+        'explanation': visible_q.filter(Resource.resource_type == 'explanation').count(),
+        'summary': visible_q.filter(Resource.resource_type == 'summary').count(),
+        'favorites': visible_q.filter(Resource.is_favorite.is_(True)).count(),
     }
     return render_template('profile.html', user=user, stats=stats)
 

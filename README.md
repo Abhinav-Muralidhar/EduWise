@@ -57,8 +57,8 @@ EduWise is a Flask web application powered by the **Google Gemini API** and **Re
 ### Interactive Study Modes & Guest Mode
 - **Quizzes**: Multiple-choice quizzes with schema validation, interactive answering, and score breakdown.
 - **Flashcards**: Flip-card UI with keyboard navigation (`Left`, `Right`, `Space`).
-- **Explain Like a Teacher**: Conversational plain-English explanations (logged-in generations record history/telemetry rows without storing text in `content_json`).
-- **Summarizer**: Concise summaries from pasted text or uploaded sources (logged-in generations record history/telemetry rows without storing text in `content_json`).
+- **Explain Like a Teacher**: Conversational plain-English explanations saved to `Resource.content_json` (with source titles and telemetry) so logged-in users can reopen them from the dashboard without calling Gemini again.
+- **Summarizer**: Concise one-time summaries from pasted text or uploaded sources, shown once and not saved to the database. Legacy summary and empty explanation rows are hidden from dashboard/profile counts without deleting existing records.
 - **Guest Mode**: Logged-out visitors can try topic-only quizzes, flashcards, explanations, and summaries (results are not persisted to the database).
 
 ### User Accounts & Dashboard
@@ -177,7 +177,7 @@ docker run -p 5000:5000 --env-file .env eduwise
 
 ## Testing & Verification
 
-Run the test suite (`93` unit and integration tests with Gemini/network calls mocked; use an in-memory SQLite DB when running locally without Postgres):
+Run the test suite (`98` unit and integration tests with Gemini/network calls mocked; use an in-memory SQLite DB when running locally without Postgres):
 
 ```bash
 DATABASE_URL=sqlite:///:memory: pytest tests/ -v

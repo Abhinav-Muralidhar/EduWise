@@ -376,7 +376,7 @@
 
                     <!-- Content -->
                     <div class="flex-1 min-w-0">
-                        {% if resource.resource_type in ['quiz', 'flashcard'] %}
+                        {% if resource.resource_type in ['quiz', 'flashcard', 'explanation'] %}
                         <a href="{{ url_for('dashboard.view_resource', resource_id=resource.id) }}" class="group/title block">
                             <h3 class="text-[14px] font-semibold truncate group-hover/title:text-accent transition-colors" style="color: var(--text-primary);">
                                 {{ resource.topic }}
@@ -425,6 +425,12 @@
                             title="{{ 'Take Quiz' if resource.resource_type == 'quiz' else 'Study Flashcards' }}"
                             class="w-7 h-7 rounded-md flex items-center justify-center transition-colors hover:bg-accent/10 hover:text-accent text-text-ghost">
                             <i class="{{ 'fas fa-play' if resource.resource_type == 'quiz' else 'fas fa-eye' }} text-[10px]"></i>
+                        </a>
+                        {% elif resource.resource_type == 'explanation' %}
+                        <a href="{{ url_for('dashboard.view_resource', resource_id=resource.id) }}"
+                            title="Open"
+                            class="btn-soft text-[12px] py-1.5 px-3">
+                            <i class="fas fa-book-open text-[10px] mr-1"></i> Open
                         </a>
                         {% elif resource.resource_type in ['pptx', 'pdf'] %}
                         <button data-id="{{ resource.id }}" data-type="{{ resource.resource_type }}" data-topic="{{ resource.topic }}" onclick="openResourcePreviewFromBtn(this)" 
