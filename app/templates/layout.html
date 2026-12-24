@@ -4,6 +4,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='images/favicon.svg') }}">
+    <link rel="icon" type="image/png" sizes="96x96" href="{{ url_for('static', filename='images/favicon-96x96.png') }}">
+    <link rel="shortcut icon" href="{{ url_for('static', filename='images/favicon.ico') }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='images/apple-touch-icon.png') }}">
     <title>{% block title %}EduWise — AI-Powered Study & Learning Studio{% endblock %}</title>
     <meta name="description" content="{% block meta_description %}EduWise transforms your lecture notes, PDFs, and textbooks into interactive quizzes, tactile flashcards, summary sheets, and structured slide decks using grounded RAG.{% endblock %}">
     <meta name="keywords" content="AI study tools, RAG learning, lecture to quiz, PDF notes summary, flashcard generator, slide deck maker, Abhinav Muralidhar, Abhinav M, EduWise">

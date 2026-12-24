@@ -2,7 +2,7 @@
 
 {% block title %}Privacy Policy — EduWise{% endblock %}
 
-{% block meta_description %}Read EduWise's privacy policy regarding data collection, uploaded study documents, vector embeddings, and account security.{% endblock %}
+{% block meta_description %}How EduWise stores account data, uploaded notes, generated materials, telemetry, and how third-party APIs including the Google Gemini free tier handle inputs.{% endblock %}
 
 {% block content %}
 <div class="py-12 sm:py-20 px-4 sm:px-6 relative z-10 max-w-3xl mx-auto">
@@ -16,7 +16,7 @@
             Privacy Policy
         </h1>
         <p class="text-xs sm:text-sm font-mono" style="color: var(--text-muted);">
-            Last updated: October 2026 &middot; Effective for all EduWise users
+            Last updated: December 2026 &middot; Effective for all EduWise visitors and registered users
         </p>
     </div>
 
@@ -25,77 +25,102 @@
 
         <section>
             <h2 class="font-heading font-bold text-lg sm:text-xl mb-3 flex items-center gap-2" style="color: var(--text-primary);">
-                <span class="bracket-num">[01]</span> Overview &amp; Philosophy
+                <span class="bracket-num">[01]</span> Scope
             </h2>
             <p>
-                EduWise is designed with privacy and student trust as foundational principles. We do not sell your personal data, monetize your study habits, or share your documents with data brokers. This policy explains what information we collect, how it is processed, and the measures we take to protect it.
+                This notice describes what data the EduWise application stores in its database, what it sends to external services, and what happens when you delete sources or your account.
             </p>
         </section>
 
         <section>
             <h2 class="font-heading font-bold text-lg sm:text-xl mb-3 flex items-center gap-2" style="color: var(--text-primary);">
-                <span class="bracket-num">[02]</span> Information We Collect
+                <span class="bracket-num">[02]</span> Data Stored by EduWise
             </h2>
             <ul class="list-disc pl-5 space-y-2">
                 <li>
-                    <strong>Account Information:</strong> When you register, we collect your chosen username and email address. Passwords are never stored in plain text; they are cryptographically hashed using PBKDF2 with SHA-256 and unique per-user salts.
+                    <strong>Account Records:</strong> Registered accounts store a username, email address, PBKDF2-SHA256 password hash, optional display name, bio, avatar color, <code class="font-mono text-xs">session_version</code> counter, and (when requested) a SHA-256 hashed password reset token with a 15-minute expiry.
                 </li>
                 <li>
-                    <strong>Uploaded Study Documents:</strong> Files you upload (PDF, DOCX, TXT) to the Knowledge Base are temporarily parsed into text chunks and converted into vector embeddings.
+                    <strong>Uploaded Study Documents:</strong> Uploaded PDF, DOCX, and TXT files are read in memory for text extraction and split into text chunks. Extracted chunk text and 768-dimensional embedding vectors are stored in PostgreSQL/SQLite scoped to your <code class="font-mono text-xs">user_id</code>; raw uploaded document files are not stored by EduWise.
                 </li>
                 <li>
-                    <strong>Generated Resources:</strong> Quizzes, flashcards, presentation files, and summaries you create are saved to your private dashboard library for ongoing review.
+                    <strong>Generated Resources &amp; Telemetry:</strong> For logged-in users, EduWise stores generated topics, JSON content (for quizzes, flashcards, and slide decks), Cloudinary file URLs for PPTX/PDF downloads, and per-generation telemetry (latency timings, model names, token counts, and referenced source/chunk IDs and document names—without chunk text).
+                </li>
+                <li>
+                    <strong>Guest Mode:</strong> Guest requests are not saved to the database or uploaded to Cloudinary. Active quiz questions for your current browser session are stored in the signed session cookie.
+                </li>
+                <li>
+                    <strong>Application Logs:</strong> Server logs record operational events and errors, which may include document titles on upload, topic strings on PPTX/PDF generation errors, and up to 200 characters of malformed JSON from Gemini quiz/flashcard responses.
                 </li>
             </ul>
         </section>
 
         <section>
             <h2 class="font-heading font-bold text-lg sm:text-xl mb-3 flex items-center gap-2" style="color: var(--text-primary);">
-                <span class="bracket-num">[03]</span> How Your Study Materials Are Used
+                <span class="bracket-num">[03]</span> Google Gemini API (Free Tier Notice)
             </h2>
-            <p class="mb-3">
-                Your study documents are used <em>solely</em> to generate your requested learning materials via Retrieval-Augmented Generation (RAG):
-            </p>
-            <div class="p-4 rounded-lg space-y-2 text-xs sm:text-sm" style="background: var(--surface-subtle); border: 1px solid var(--border);">
+            <div class="p-4 rounded-lg space-y-2.5 text-xs sm:text-sm" style="background: var(--surface-subtle); border: 1px solid var(--border-ink);">
                 <p>
-                    <i class="fas fa-check-circle mr-1.5" style="color: var(--olive);"></i>
-                    <strong>Private to your account:</strong> Chunks and vector embeddings are strictly partitioned by your <code class="font-mono text-xs">user_id</code>. No other user can search or retrieve your uploaded documents.
+                    EduWise sends text to the <strong>Google Gemini API</strong> for both document embeddings (<code class="font-mono text-xs">models/gemini-embedding-2</code>) and content generation (<code class="font-mono text-xs">gemini-3.1-flash-lite</code>). This includes uploaded note chunks, retrieved passages, registered-user prompts, and <strong>guest inputs</strong>.
                 </p>
                 <p>
-                    <i class="fas fa-check-circle mr-1.5" style="color: var(--olive);"></i>
-                    <strong>Not used for AI training:</strong> Text sent to Google Gemini APIs is processed solely for content generation and is not used to train public foundation models.
+                    <strong>Important:</strong> EduWise uses Google's <strong>Gemini API free tier</strong>. Under Google's free-tier terms, submitted uploaded notes, inputs, prompts, and generated outputs <strong>may be used by Google to improve its products and may be read by human reviewers</strong>. Do <strong>not</strong> upload personal, sensitive, or confidential material. Review Google's terms at <a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noopener noreferrer" class="underline font-bold" style="color: var(--accent);">https://ai.google.dev/gemini-api/terms</a>.
                 </p>
             </div>
         </section>
 
         <section>
             <h2 class="font-heading font-bold text-lg sm:text-xl mb-3 flex items-center gap-2" style="color: var(--text-primary);">
-                <span class="bracket-num">[04]</span> Cookies &amp; Local Storage
+                <span class="bracket-num">[04]</span> Other External Services &amp; CDNs
             </h2>
-            <p>
-                EduWise uses secure HTTP session cookies strictly for session authentication and CSRF protection. We also store non-sensitive aesthetic preferences (such as your chosen Light/Dark theme) in your browser's <code class="font-mono text-xs">localStorage</code>. We utilize privacy-conscious Google Analytics (<code class="font-mono text-xs">gtag.js</code>) to monitor site uptime and high-level feature engagement.
-            </p>
-        </section>
-
-        <section>
-            <h2 class="font-heading font-bold text-lg sm:text-xl mb-3 flex items-center gap-2" style="color: var(--text-primary);">
-                <span class="bracket-num">[05]</span> Your Rights &amp; Data Deletion
-            </h2>
-            <p>
-                You maintain complete ownership of your data at all times:
-            </p>
-            <ul class="list-disc pl-5 space-y-1.5 mt-2">
-                <li>You can delete individual Knowledge Sources or generated resources directly from your workspace dashboard at any time.</li>
-                <li>You can permanently delete your entire account from your <a href="{{ url_for('auth.profile') if session.get('user_id') else url_for('auth.login') }}" class="underline font-bold" style="color: var(--accent);">Profile settings</a>. Doing so triggers a complete cascade deletion that immediately erases your account, credentials, uploaded sources, chunks, and generated files from the database.</li>
+            <ul class="list-disc pl-5 space-y-2">
+                <li>
+                    <strong>Cloudinary File Hosting:</strong> Generated PPTX and PDF files for logged-in users are uploaded under folder <code class="font-mono text-xs">eduwise</code> with a <code class="font-mono text-xs">public_id</code> formed from the sanitized topic and an 8-hex-character random suffix using Cloudinary's standard public <code class="font-mono text-xs">raw</code> delivery type. Because public delivery requires no EduWise login, <strong>anyone who has the Cloudinary file URL can access that file directly</strong>.
+                </li>
+                <li>
+                    <strong>Google Custom Search &amp; Image Hosts:</strong> When image generation is enabled for slides or PDF notes, AI-generated search queries are sent to Google Custom Search and matched images are fetched into temporary files on the server and removed after the document is built.
+                </li>
+                <li>
+                    <strong>Email Delivery:</strong> Password reset requests send your email address and a one-time reset link over Gmail SMTP when mail credentials are configured.
+                </li>
+                <li>
+                    <strong>Google Analytics &amp; Browser CDNs:</strong> Pages load Google Analytics (<code class="font-mono text-xs">gtag.js</code>) to track site usage, as well as Google Fonts, Font Awesome (<code class="font-mono text-xs">cdnjs.cloudflare.com</code>), and Tailwind CSS (<code class="font-mono text-xs">cdn.tailwindcss.com</code>) directly from your browser.
+                </li>
             </ul>
         </section>
 
         <section>
             <h2 class="font-heading font-bold text-lg sm:text-xl mb-3 flex items-center gap-2" style="color: var(--text-primary);">
-                <span class="bracket-num">[06]</span> Contact &amp; Questions
+                <span class="bracket-num">[05]</span> Cookies &amp; Browser Storage
             </h2>
             <p>
-                If you have questions about this privacy notice or data handling within EduWise, feel free to reach out via GitHub at <a href="https://github.com/Abhinav-Muralidhar" target="_blank" rel="noopener noreferrer" class="underline font-bold" style="color: var(--accent);">github.com/Abhinav-Muralidhar</a>.
+                EduWise uses a signed, <code class="font-mono text-xs">HttpOnly</code> (<code class="font-mono text-xs">SameSite=Lax</code>) Flask session cookie for login state, CSRF protection, flash messages, and active quiz sessions (persisting up to 30 days by default when &ldquo;Remember me&rdquo; is checked). Your light/dark theme choice is stored in browser <code class="font-mono text-xs">localStorage</code>.
+            </p>
+        </section>
+
+        <section>
+            <h2 class="font-heading font-bold text-lg sm:text-xl mb-3 flex items-center gap-2" style="color: var(--text-primary);">
+                <span class="bracket-num">[06]</span> Data Retention &amp; Deletion
+            </h2>
+            <ul class="list-disc pl-5 space-y-2">
+                <li>
+                    <strong>Deleting a Knowledge Source:</strong> Removes its <code class="font-mono text-xs">KnowledgeSource</code> and <code class="font-mono text-xs">KnowledgeChunk</code> rows (text and embeddings) from the database. However, telemetry on previously generated resources keeps the deleted source's document name and ID, and previously generated quizzes, flashcards, slides, PDFs, explanations, or summaries may still contain content derived from that source until those resources are deleted.
+                </li>
+                <li>
+                    <strong>Deleting a Saved Resource:</strong> Deleting a resource from your dashboard removes its <code class="font-mono text-xs">Resource</code> row (saved JSON content, telemetry, and URL reference) from the database immediately. However, any PPTX or PDF file previously uploaded to Cloudinary is <strong>not</strong> deleted via the Cloudinary API and remains reachable at its Cloudinary URL.
+                </li>
+                <li>
+                    <strong>Deleting Your Account:</strong> From <a href="{{ url_for('auth.profile') if session.get('user_id') else url_for('auth.login') }}" class="underline font-bold" style="color: var(--accent);">Profile settings</a>, you can delete your account. Doing so deletes your <code class="font-mono text-xs">KnowledgeChunk</code>, <code class="font-mono text-xs">KnowledgeSource</code>, <code class="font-mono text-xs">Resource</code>, and <code class="font-mono text-xs">User</code> database rows in a single transaction and clears your browser session. <strong>What remains:</strong> binary PPTX/PDF files previously uploaded to Cloudinary are not deleted automatically via the Cloudinary API, and previously recorded server logs or data already sent to Google Gemini, Google Custom Search, Gmail SMTP, or Google Analytics remain subject to those services.
+                </li>
+            </ul>
+        </section>
+
+        <section>
+            <h2 class="font-heading font-bold text-lg sm:text-xl mb-3 flex items-center gap-2" style="color: var(--text-primary);">
+                <span class="bracket-num">[07]</span> Contact
+            </h2>
+            <p>
+                Questions or deletion requests regarding external assets can be raised via <a href="https://github.com/Abhinav-Muralidhar" target="_blank" rel="noopener noreferrer" class="underline font-bold" style="color: var(--accent);">github.com/Abhinav-Muralidhar</a>.
             </p>
         </section>
     </div>

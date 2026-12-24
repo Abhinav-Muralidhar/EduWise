@@ -198,6 +198,15 @@ def terms():
     return render_template('terms.html')
 
 
+@dashboard_bp.route('/favicon.ico')
+def favicon():
+    return send_from_directory(
+        os.path.join(current_app.root_path, 'static', 'images'),
+        'favicon.ico',
+        mimetype='image/vnd.microsoft.icon'
+    )
+
+
 @dashboard_bp.route('/robots.txt')
 def robots():
     """Search engine crawler directives."""

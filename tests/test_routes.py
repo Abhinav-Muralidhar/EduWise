@@ -308,3 +308,30 @@ def test_resource_preview_unauthorized_returns_404(client, app, test_user_id):
     assert res.status_code == 404
 
 
+def test_favicon_route_and_template_links(client):
+    res_ico = client.get('/favicon.ico')
+    assert res_ico.status_code == 200
+    assert len(res_ico.data) > 0
+    res_ico.close()
+
+    for path in ('/', '/privacy'):
+        res = client.get(path)
+        assert res.status_code == 200
+        assert b'favicon.svg' in res.data
+        assert b'favicon-96x96.png' in res.data
+        assert b'apple-touch-icon.png' in res.data
+        assert b'favicon.ico' in res.data
+
+
+def test_privacy_page_disclosures(client):
+    res = client.get('/privacy')
+    assert res.status_code == 200
+    assert b'Last updated: December 2026' in res.data
+    assert b'https://ai.google.dev/gemini-api/terms' in res.data
+    assert b'Gemini API free tier' in res.data
+    assert b'guest inputs' in res.data
+    assert b'Cloudinary' in res.data
+    assert b'anyone who has the Cloudinary file URL can access that file directly' in res.data
+    assert b'Deleting a Saved Resource' in res.data
+
+
