@@ -49,16 +49,15 @@ materials into interactive quizzes, tactile flashcards, and presentation slides.
         <div class="prose max-w-none text-sm sm:text-base leading-relaxed space-y-4"
             style="color: var(--text-secondary);">
             <p>
-                Most AI study tools suffer from the same fatal flaw: they summarize everything through generic web
-                pretraining, hallucinate made-up facts, and lack the specific context of your actual professor's
-                syllabus, definitions, or exam format.
+                Generic AI study tools don't know your professor's syllabus, definitions or exam format,
+                so their answers can miss what your course actually teaches.
             </p>
             <p>
-                <strong>EduWise flips this paradigm completely.</strong> Using <em>Retrieval-Augmented Generation
+                <strong>EduWise works from your own material.</strong> Using <em>Retrieval-Augmented Generation
                     (RAG)</em>, EduWise indexes your uploaded course textbooks, lecture notes, and study PDFs into
                 semantic 768-dimensional vector spaces. When you request a quiz, presentation, or flashcard deck,
-                EduWise extracts the exact relevant passages and strictly grounds the AI generation on your real course
-                syllabus.
+                EduWise retrieves the closest passages from your selected material and gives them to the AI
+                as context. You can check those passages, since the output can still contain mistakes.
             </p>
         </div>
 
@@ -72,8 +71,7 @@ materials into interactive quizzes, tactile flashcards, and presentation slides.
                     <span>Boundary-Aware Chunking</span>
                 </div>
                 <p class="text-xs leading-relaxed" style="color: var(--text-muted);">
-                    Documents are parsed sentence-by-sentence and paragraph-by-paragraph with 15% sliding semantic
-                    overlap to preserve complete conceptual context.
+                    Documents are split near paragraph and sentence boundaries into overlapping chunks to help preserve context.
                 </p>
             </div>
 
@@ -85,8 +83,7 @@ materials into interactive quizzes, tactile flashcards, and presentation slides.
                     <span>pgvector Semantic Search</span>
                 </div>
                 <p class="text-xs leading-relaxed" style="color: var(--text-muted);">
-                    High-performance cosine distance querying retrieves the top-5 most relevant passages from your
-                    indexed knowledge sources within milliseconds.
+                    Cosine similarity search retrieves the five closest passages from your selected knowledge source.
                 </p>
             </div>
 
@@ -95,11 +92,11 @@ materials into interactive quizzes, tactile flashcards, and presentation slides.
                 <div class="flex items-center gap-2 mb-2 font-heading font-bold text-sm"
                     style="color: var(--text-primary);">
                     <i class="fas fa-brain text-xs" style="color: var(--ochre);"></i>
-                    <span>Gemini 3.1 Flash Synthesis</span>
+                    <span>Gemini 3.1 Flash Lite Synthesis</span>
                 </div>
                 <p class="text-xs leading-relaxed" style="color: var(--text-muted);">
                     Generates interactive self-grading quizzes, tactile 3D flip flashcards, and teacher-like
-                    explanations strictly anchored to your uploaded syllabus.
+                    explanations that can draw on your uploaded syllabus.
                 </p>
             </div>
 
@@ -177,7 +174,7 @@ materials into interactive quizzes, tactile flashcards, and presentation slides.
             </p>
             <p>
                 Rather than treating AI as a generic novelty chat box, I wanted to build a cohesive, tactile learning
-                environment that treats user documents as the authoritative ground truth. Every design decision—from the
+                environment that uses your documents as context. Every design decision—from the
                 tactile card borders and warm paper aesthetic to the custom pgvector dual-dialect storage—was chosen to
                 make serious learning focused, reliable, and distraction-free.
             </p>
@@ -195,7 +192,7 @@ materials into interactive quizzes, tactile flashcards, and presentation slides.
                 </span>
                 <span class="px-3 py-1 rounded-md font-mono"
                     style="background: var(--surface-subtle); border: 1px solid var(--border); color: var(--text-primary);">
-                    Google Gemini 3.1 Flash
+                    Google Gemini 3.1 Flash Lite
                 </span>
                 <span class="px-3 py-1 rounded-md font-mono"
                     style="background: var(--surface-subtle); border: 1px solid var(--border); color: var(--text-primary);">
@@ -227,7 +224,7 @@ materials into interactive quizzes, tactile flashcards, and presentation slides.
             Start studying with your own documents today.
         </h3>
         <p class="text-xs sm:text-sm mb-6 max-w-lg mx-auto" style="color: var(--text-muted);">
-            Upload your syllabus or lecture PDF and generate interactive quizzes, flashcards, and notes in seconds.
+            Upload your syllabus or lecture PDF and generate interactive quizzes, flashcards, and notes.
         </p>
         <div class="flex flex-wrap items-center justify-center gap-3">
             {% if session.get('user_id') %}
