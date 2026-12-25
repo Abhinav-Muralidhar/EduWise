@@ -431,12 +431,14 @@ def generate_explanation(topic, rag_context=None):
     rag_block = _format_rag_block(rag_context)
     prompt = (
         f"{rag_block}Explain the topic '{topic}' in a warm, natural, teacher-like voice.\n"
-        "Write in plain English with short paragraphs and smooth transitions.\n"
-        "Use simple analogies where they help.\n"
+        "Open directly with the core idea.\n"
+        "Write in plain English using short sentences, short paragraphs, and smooth transitions.\n"
+        "Separate paragraphs with a blank line.\n"
+        "Use simple analogies where they help, and include one concrete example.\n"
         "Do not use markdown, bullets, headings, tables, asterisks, hashtags, or code formatting.\n"
         "Avoid sounding robotic or textbook-heavy.\n"
         "Make it feel like a person is calmly explaining the idea out loud.\n"
-        "Keep it to about 300-400 words."
+        "Keep it to about 250-300 words."
     )
     return _call_gemini(prompt)
 

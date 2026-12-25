@@ -57,7 +57,7 @@
 
 <!-- Player Bar -->
 <div class="fixed bottom-0 left-0 w-full py-3.5 px-6 z-40" style="background: var(--surface-card); border-top: 1.5px solid var(--border-ink); box-shadow: 0 -4px 12px rgba(28, 26, 23, 0.08);">
-    <div class="max-w-[65ch] mx-auto flex items-center justify-between">
+    <div class="max-w-[65ch] mx-auto flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3">
             <button id="playPauseBtn" class="btn-primary w-10 h-10 rounded-md !p-0" title="Play audio">
                 <i id="playIcon" class="fas fa-play text-xs"></i>
@@ -68,14 +68,22 @@
             </button>
         </div>
         
-        <div class="flex items-center gap-3">
-            <span class="editorial-stamp !text-[9px] !py-0.5">Speed</span>
-            <select id="rateSelect" class="studio-select !w-auto !py-1 !px-2.5 text-xs font-mono font-semibold">
-                <option value="0.75">0.7x</option>
-                <option value="1" selected>1.0x</option>
-                <option value="1.25">1.2x</option>
-                <option value="1.5">1.5x</option>
-            </select>
+        <div class="flex flex-wrap items-center gap-3">
+            <div class="flex items-center gap-2">
+                <span class="editorial-stamp !text-[9px] !py-0.5">Voice</span>
+                <select id="voiceSelect" aria-label="Voice" class="studio-select !w-auto max-w-[180px] !py-1 !px-2.5 text-xs font-mono font-semibold">
+                    <option value="">Browser Default</option>
+                </select>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="editorial-stamp !text-[9px] !py-0.5">Speed</span>
+                <select id="rateSelect" aria-label="Speed" class="studio-select !w-auto !py-1 !px-2.5 text-xs font-mono font-semibold">
+                    <option value="0.75">0.7x</option>
+                    <option value="1" selected>1.0x</option>
+                    <option value="1.25">1.2x</option>
+                    <option value="1.5">1.5x</option>
+                </select>
+            </div>
         </div>
     </div>
 </div>
@@ -87,16 +95,16 @@
 
 {% block scripts %}
 <style>
-  .line {
-    padding: 0.75rem 1rem;
+  .sentence {
     border-radius: var(--radius-sm);
-    transition: all 0.2s ease;
+    padding: 0.1em 0.2em;
+    transition: background-color 0.2s ease, color 0.2s ease;
   }
-  .active-line {
+  .active-sentence {
     background: var(--accent-surface);
     color: var(--text-primary);
-    border-left: 3px solid var(--accent);
-    font-weight: 500;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
   }
 </style>
 
@@ -107,6 +115,8 @@
   const pauseIcon = document.getElementById('pauseIcon');
   const stopBtn = document.getElementById('stopBtn');
   const rateSelect = document.getElementById('rateSelect');
+  const voiceSelect = document.getElementById('voiceSelect');
+  const VOICE_STORAGE_KEY = 'eduwise_explain_voice';
 
   function parseExplanationText() {
     try {
@@ -117,105 +127,288 @@
     }
   }
 
-  function normalizeExplanationText(text) {
+  function splitParagraphs(text) {
     return String(text || '')
-      .replace(/```[\s\S]*?```/g, ' ')
-      .replace(/`([^`]+)`/g, '$1')
-      .replace(/^#{1,6}\s*/gm, '')
-      .replace(/^\s*[-*+]\s+/gm, '')
-      .replace(/^\s*\d+\.\s+/gm, '')
-      .replace(/\*\*([^*]+)\*\*/g, '$1')
-      .replace(/\*([^*]+)\*/g, '$1')
-      .replace(/_([^_]+)_/g, '$1')
-      .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '$1')
-      .replace(/\|/g, ' ')
-      .replace(/\s{2,}/g, ' ')
-      .replace(/\n{3,}/g, '\n\n')
-      .trim();
-  }
-
-  function buildSegments(text) {
-    return text
-      .split(/\n{2,}/)
-      .map(segment => segment.trim())
+      .split(/\n\s*\n/)
+      .map(paragraph => paragraph.trim())
       .filter(Boolean);
   }
 
-  const rawText = parseExplanationText();
-  const cleanText = normalizeExplanationText(rawText);
-  const segments = buildSegments(cleanText);
+  function splitSentences(paragraph) {
+    const cleanParagraph = String(paragraph || '').trim();
+    if (!cleanParagraph) {
+      return [];
+    }
+    if (typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function') {
+      const segmenter = new Intl.Segmenter('en', { granularity: 'sentence' });
+      return Array.from(segmenter.segment(cleanParagraph), s => s.segment.trim()).filter(Boolean);
+    }
+    return cleanParagraph
+      .replace(/([.!?])\s+/g, '$1\n')
+      .split('\n')
+      .map(sentence => sentence.trim())
+      .filter(Boolean);
+  }
 
-  let currentLine = 0;
+  function buildSegments(text) {
+    return splitParagraphs(text)
+      .map(paragraph => splitSentences(paragraph))
+      .filter(paragraphSentences => paragraphSentences.length > 0);
+  }
+
+  const rawText = parseExplanationText();
+  const paragraphs = buildSegments(rawText);
+  const sentences = paragraphs.flat();
+
+  let currentSentence = 0;
   let isPlaying = false;
   let isPaused = false;
   let currentUtterance = null;
+  let englishVoices = [];
+  let forceBrowserDefault = false;
+  const failedVoices = new Set();
 
-  if (segments.length === 0) {
-    container.innerHTML = '<p class="text-sm italic" style="color:var(--text-muted)">No explanation content available.</p>';
+  container.textContent = '';
+  if (sentences.length === 0) {
+    const emptyMsg = document.createElement('p');
+    emptyMsg.className = 'text-sm italic';
+    emptyMsg.style.color = 'var(--text-muted)';
+    emptyMsg.textContent = 'No explanation content available.';
+    container.appendChild(emptyMsg);
   } else {
-    container.innerHTML = '';
-    segments.forEach((seg, idx) => {
+    let sentenceIdx = 0;
+    paragraphs.forEach(paragraphSentences => {
       const p = document.createElement('p');
-      p.id = `line-${idx}`;
-      p.className = 'line';
-      p.innerText = seg;
+      paragraphSentences.forEach((sentence, sIdx) => {
+        if (sIdx > 0) {
+          p.appendChild(document.createTextNode(' '));
+        }
+        const span = document.createElement('span');
+        span.id = `sentence-${sentenceIdx}`;
+        span.className = 'sentence';
+        span.textContent = sentence;
+        p.appendChild(span);
+        sentenceIdx += 1;
+      });
       container.appendChild(p);
     });
   }
 
-  function updateActiveLine(index) {
-    document.querySelectorAll('.line').forEach(el => el.classList.remove('active-line'));
-    const activeEl = document.getElementById(`line-${index}`);
+  function getSavedVoicePreference() {
+    try {
+      return localStorage.getItem(VOICE_STORAGE_KEY);
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function saveVoicePreference(value) {
+    try {
+      localStorage.setItem(VOICE_STORAGE_KEY, value);
+    } catch (error) {
+      // Ignore storage errors (e.g. private browsing restrictions).
+    }
+  }
+
+  function getVoiceId(voice) {
+    return voice ? (voice.voiceURI || voice.name || '') : '';
+  }
+
+  function populateVoices() {
+    if (!voiceSelect || !('speechSynthesis' in window)) {
+      return;
+    }
+    const allVoices = window.speechSynthesis.getVoices() || [];
+    const availableEnglish = allVoices.filter(voice => {
+      const lang = (voice.lang || '').toLowerCase();
+      const id = getVoiceId(voice);
+      return lang.startsWith('en') && id && !failedVoices.has(id);
+    });
+
+    const preferredNameGroups = [
+      ['avamultilingual', 'ava multilingual'],
+      ['andrew multilingual'],
+      ['william multilingual'],
+      ['emily online'],
+      ['google us english'],
+      ['google uk english female'],
+      ['google uk english male'],
+    ];
+
+    const picked = [];
+    const pickedIds = new Set();
+    const addVoice = voice => {
+      if (picked.length >= 4 || !voice) {
+        return;
+      }
+      const id = getVoiceId(voice);
+      if (!id || failedVoices.has(id) || pickedIds.has(id)) {
+        return;
+      }
+      pickedIds.add(id);
+      picked.push(voice);
+    };
+
+    preferredNameGroups.forEach(patterns => {
+      availableEnglish.forEach(voice => {
+        const lowerName = (voice.name || '').toLowerCase();
+        if (patterns.some(pattern => lowerName.includes(pattern))) {
+          addVoice(voice);
+        }
+      });
+    });
+
+    availableEnglish.forEach(voice => {
+      const lowerName = (voice.name || '').toLowerCase();
+      const lowerLang = (voice.lang || '').toLowerCase();
+      if (lowerName.includes('natural') && !lowerLang.startsWith('en-in')) {
+        addVoice(voice);
+      }
+    });
+
+    availableEnglish.forEach(voice => {
+      addVoice(voice);
+    });
+
+    englishVoices = picked;
+
+    const savedChoice = getSavedVoicePreference();
+
+    voiceSelect.textContent = '';
+    const defaultOpt = document.createElement('option');
+    defaultOpt.value = '';
+    defaultOpt.textContent = 'Browser Default';
+    voiceSelect.appendChild(defaultOpt);
+
+    englishVoices.forEach(voice => {
+      const opt = document.createElement('option');
+      const id = getVoiceId(voice);
+      opt.value = id;
+      opt.textContent = `${voice.name} (${voice.lang})`;
+      voiceSelect.appendChild(opt);
+    });
+
+    const hasId = id => Boolean(id) && englishVoices.some(v => getVoiceId(v) === id);
+    if (forceBrowserDefault || savedChoice === '') {
+      voiceSelect.value = '';
+    } else if (hasId(savedChoice)) {
+      voiceSelect.value = savedChoice;
+    } else if (englishVoices.length > 0) {
+      voiceSelect.value = getVoiceId(englishVoices[0]);
+    } else {
+      voiceSelect.value = '';
+    }
+  }
+
+  if ('speechSynthesis' in window) {
+    populateVoices();
+    if (typeof window.speechSynthesis.addEventListener === 'function') {
+      window.speechSynthesis.addEventListener('voiceschanged', populateVoices);
+    } else if ('onvoiceschanged' in window.speechSynthesis) {
+      window.speechSynthesis.onvoiceschanged = populateVoices;
+    }
+  }
+
+  function updateActiveSentence(index) {
+    document.querySelectorAll('.sentence').forEach(el => el.classList.remove('active-sentence'));
+    const activeEl = document.getElementById(`sentence-${index}`);
     if (activeEl) {
-      activeEl.classList.add('active-line');
+      activeEl.classList.add('active-sentence');
       activeEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
   }
 
-  function playLine(index) {
-    if (index >= segments.length) {
+  function playSentence(index) {
+    if (index >= sentences.length) {
       stopPlayback();
       return;
     }
-    currentLine = index;
-    updateActiveLine(index);
+    currentSentence = index;
+    updateActiveSentence(index);
 
     if ('speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-      currentUtterance = new SpeechSynthesisUtterance(segments[index]);
-      currentUtterance.rate = parseFloat(rateSelect.value || '1');
-      currentUtterance.onend = () => {
+      const utterance = new SpeechSynthesisUtterance(sentences[index]);
+      currentUtterance = utterance;
+      if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+        window.speechSynthesis.cancel();
+      }
+
+      utterance.rate = parseFloat(rateSelect.value || '1');
+      const selectedVoiceId = voiceSelect ? voiceSelect.value : '';
+      if (selectedVoiceId) {
+        const chosenVoice = englishVoices.find(v => getVoiceId(v) === selectedVoiceId);
+        if (chosenVoice) {
+          utterance.voice = chosenVoice;
+        }
+      }
+
+      utterance.onend = () => {
+        if (utterance !== currentUtterance) {
+          return;
+        }
+        currentUtterance = null;
         if (isPlaying && !isPaused) {
-          playLine(currentLine + 1);
+          playSentence(currentSentence + 1);
         }
       };
-      currentUtterance.onerror = () => {
+      utterance.onerror = (event) => {
+        if (utterance !== currentUtterance) {
+          return;
+        }
+        const voiceName = utterance.voice ? utterance.voice.name : 'Browser Default';
+        console.warn('Speech synthesis error:', event && event.error, 'Voice:', voiceName);
+        if (utterance.voice) {
+          const failedId = getVoiceId(utterance.voice);
+          if (failedId) {
+            failedVoices.add(failedId);
+          }
+          currentUtterance = null;
+          forceBrowserDefault = true;
+          populateVoices();
+          if (voiceSelect) {
+            voiceSelect.value = '';
+          }
+          if (typeof window.showToast === 'function') {
+            window.showToast("That voice isn't working here, using the default", 'info');
+          }
+          if (isPlaying && !isPaused) {
+            playSentence(currentSentence);
+          }
+          return;
+        }
         stopPlayback();
       };
-      window.speechSynthesis.speak(currentUtterance);
+      setTimeout(() => {
+        if (utterance !== currentUtterance || isPaused || !isPlaying) {
+          return;
+        }
+        window.speechSynthesis.speak(utterance);
+      }, 150);
     }
   }
 
   function togglePlayPause() {
+    if (sentences.length === 0) {
+      return;
+    }
     if (!isPlaying) {
       isPlaying = true;
       isPaused = false;
       playIcon.classList.add('hidden');
       pauseIcon.classList.remove('hidden');
-      playLine(currentLine);
+      playSentence(currentSentence);
     } else if (isPaused) {
       isPaused = false;
       playIcon.classList.add('hidden');
       pauseIcon.classList.remove('hidden');
-      if ('speechSynthesis' in window) {
-        window.speechSynthesis.resume();
-      }
+      playSentence(currentSentence);
     } else {
       isPaused = true;
+      currentUtterance = null;
       playIcon.classList.remove('hidden');
       pauseIcon.classList.add('hidden');
       if ('speechSynthesis' in window) {
-        window.speechSynthesis.pause();
+        window.speechSynthesis.cancel();
       }
     }
   }
@@ -223,21 +416,31 @@
   function stopPlayback() {
     isPlaying = false;
     isPaused = false;
-    currentLine = 0;
+    currentSentence = 0;
+    currentUtterance = null;
     playIcon.classList.remove('hidden');
     pauseIcon.classList.add('hidden');
     if ('speechSynthesis' in window) {
       window.speechSynthesis.cancel();
     }
-    document.querySelectorAll('.line').forEach(el => el.classList.remove('active-line'));
+    document.querySelectorAll('.sentence').forEach(el => el.classList.remove('active-sentence'));
   }
 
   playPauseBtn.addEventListener('click', togglePlayPause);
   stopBtn.addEventListener('click', stopPlayback);
   rateSelect.addEventListener('change', () => {
     if (isPlaying && !isPaused) {
-      playLine(currentLine);
+      playSentence(currentSentence);
     }
   });
+  if (voiceSelect) {
+    voiceSelect.addEventListener('change', () => {
+      forceBrowserDefault = false;
+      saveVoicePreference(voiceSelect.value);
+      if (isPlaying && !isPaused) {
+        playSentence(currentSentence);
+      }
+    });
+  }
 </script>
 {% endblock %}
