@@ -1,0 +1,38 @@
+<footer class="border-t py-12 px-6 mt-auto relative z-10 transition-colors"
+    style="border-color: var(--border); background: var(--surface-card);">
+    <div class="max-w-5xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-6">
+        <div class="flex items-center gap-3">
+            <div class="w-8 h-8 rounded-md flex items-center justify-center text-sm shadow-sm"
+                style="background: var(--accent); color: var(--accent-ink); border: 1.5px solid var(--border-ink);">
+                <i class="fas fa-graduation-cap logo-hat-tilt"></i>
+            </div>
+            <span class="font-heading font-bold text-base tracking-tight"
+                style="color: var(--text-primary);">EduWise</span>
+        </div>
+        <div class="text-center">
+            <p class="text-xs" style="color: var(--text-muted);">&copy;
+                <span id="footer-year">2026</span> EduWise
+            </p>
+            <p class="text-xs mt-1" style="color: var(--text-muted);">
+                Built by <a href="https://github.com/Abhinav-Muralidhar" target="_blank" rel="noopener"
+                    class="hover:underline" style="color: var(--text-muted);">Abhinav Muralidhar</a>
+            </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-5 sm:gap-6 text-xs font-semibold">
+            <a href="{{ url_for('dashboard.about') }}" class="hover:underline transition-colors"
+                style="color: var(--text-muted);">About</a>
+            <a href="{{ url_for('dashboard.privacy') }}" class="hover:underline transition-colors"
+                style="color: var(--text-muted);">Privacy</a>
+            <a href="{{ url_for('dashboard.terms') }}" class="hover:underline transition-colors"
+                style="color: var(--text-muted);">Terms</a>
+        </div>
+    </div>
+</footer>
+<script>
+    (function () {
+        const yearEl = document.getElementById('footer-year');
+        if (yearEl) {
+            yearEl.textContent = String(new Date().getFullYear());
+        }
+    })();
+</script>

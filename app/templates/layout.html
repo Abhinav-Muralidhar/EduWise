@@ -136,51 +136,15 @@
     {% include '_header.html' %}
 
     <main id="main-content" class="flex-1 relative z-10">
-        <!-- Toast container for flashes -->
-        <div id="toast-container"></div>
+        {% include '_toasts.html' %}
 
         {% block content %}{% endblock %}
     </main>
 
     {% block footer %}
-    <footer class="border-t py-12 px-6 mt-auto relative z-10 transition-colors"
-        style="border-color: var(--border); background: var(--surface-card);">
-        <div class="max-w-5xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-6">
-            <div class="flex items-center gap-3">
-                <div class="w-8 h-8 rounded-md flex items-center justify-center text-sm shadow-sm"
-                    style="background: var(--accent); color: var(--accent-ink); border: 1.5px solid var(--border-ink);">
-                    <i class="fas fa-graduation-cap logo-hat-tilt"></i>
-                </div>
-                <div class="flex items-baseline gap-2">
-                    <span class="font-heading font-bold text-base tracking-tight"
-                        style="color: var(--text-primary);">EduWise</span>
-                </div>
-            </div>
-            <p class="text-xs" style="color: var(--text-muted);">&copy;
-                <script>document.write(new Date().getFullYear())</script> EduWise &middot; Thoughtful AI learning for
-                deep retention.
-            </p>
-            <div class="flex flex-wrap items-center gap-5 sm:gap-6 text-xs font-semibold">
-                <a href="{{ url_for('dashboard.about') }}" class="hover:underline transition-colors"
-                    style="color: var(--text-muted);">About</a>
-                <a href="{{ url_for('dashboard.privacy') }}" class="hover:underline transition-colors"
-                    style="color: var(--text-muted);">Privacy</a>
-                <a href="{{ url_for('dashboard.terms') }}" class="hover:underline transition-colors"
-                    style="color: var(--text-muted);">Terms</a>
-                {% if not session.get('user_id') %}
-                <a href="{{ url_for('dashboard.home') }}#features" class="hover:underline transition-colors"
-                    style="color: var(--text-muted);">Features</a>
-                <a href="{{ url_for('dashboard.home') }}#quick-try" class="hover:underline transition-colors"
-                    style="color: var(--accent);">Guest Studio</a>
-                {% endif %}
-            </div>
-        </div>
-    </footer>
+    {% include '_footer.html' %}
     {% endblock %}
 
-    <script id="flash-data" type="application/json">
-        {{ get_flashed_messages(with_categories=true) | tojson }}
-    </script>
     <script>
         // Theme logic
         const htmlElement = document.documentElement;
@@ -191,11 +155,6 @@
         const savedTheme = localStorage.getItem('theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
         applyTheme(savedTheme);
 
-        // Flash to Toast conversion
-        const flashText = document.getElementById('flash-data').textContent;
-        const rawFlashes = flashText.trim() ? JSON.parse(flashText) : [];
-        const flashData = rawFlashes.map(f => ({ category: f[0], message: f[1] }));
-
         window.escapeHtml = function (str) {
             if (str === null || str === undefined) return '';
             return String(str)
@@ -205,28 +164,6 @@
                 .replace(/"/g, '&quot;')
                 .replace(/'/g, '&#39;');
         };
-
-        const toastContainer = document.getElementById('toast-container');
-        window.showToast = function (message, category) {
-            const toast = document.createElement('div');
-            toast.className = 'toast';
-            let icon = '<i class="fas fa-graduation-cap logo-hat-tilt text-xs" style="color:var(--accent)"></i>';
-            if (category === 'success') icon = '<i class="fas fa-check-circle text-xs" style="color:var(--olive)"></i>';
-            if (category === 'error' || category === 'danger') icon = '<i class="fas fa-exclamation-circle text-xs" style="color:var(--coral)"></i>';
-
-            toast.innerHTML = icon + ' ';
-            const msgSpan = document.createElement('span');
-            msgSpan.textContent = message == null ? '' : String(message);
-            toast.appendChild(msgSpan);
-            toastContainer.appendChild(toast);
-            setTimeout(() => toast.classList.add('show'), 100);
-            setTimeout(() => {
-                toast.classList.remove('show');
-                setTimeout(() => toast.remove(), 400);
-            }, 5000);
-        };
-
-        flashData.forEach(f => window.showToast(f.message, f.category));
     </script>
 
     {% block scripts %}{% endblock %}

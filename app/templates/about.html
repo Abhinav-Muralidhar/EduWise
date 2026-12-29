@@ -2,122 +2,100 @@
 
 {% block title %}About EduWise — Built by Abhinav M (Abhinav Muralidhar){% endblock %}
 
-{% block meta_description %}Learn about EduWise, the grounded AI study studio built by Abhinav M (Abhinav Muralidhar) to
-transform lecture notes into high-retention quizzes, flashcards, and slides.{% endblock %}
+{% block meta_description %}EduWise makes quizzes, flashcards, explanations, summaries, slides, and PDF notes from a
+topic or your uploaded study material using Retrieval-Augmented Generation (RAG).{% endblock %}
 
 {% block og_title %}About EduWise — Built by Abhinav M (Abhinav Muralidhar){% endblock %}
-{% block og_description %}Discover why EduWise was created and how its grounded RAG architecture turns static study
-materials into interactive quizzes, tactile flashcards, and presentation slides.{% endblock %}
+{% block og_description %}EduWise makes quizzes, flashcards, explanations, summaries, slides, and PDF notes from a topic
+or your uploaded material.{% endblock %}
 
 {% block content %}
 <div class="py-12 sm:py-20 px-4 sm:px-6 relative z-10 max-w-4xl mx-auto">
-    <!-- Top Philosophy Badge -->
-    <div class="text-center mb-10 animate-enter">
-        <div class="inline-flex items-center gap-2 mb-4">
-            <span class="editorial-stamp accent">
-                <i class="fas fa-compass text-[10px]"></i> Project &amp; Creator
-            </span>
-        </div>
-        <h1 class="text-3xl sm:text-5xl font-bold font-heading tracking-tight leading-[1.15] mb-5"
-            style="color: var(--text-primary);">
-            Crafted for deep retention, not superficial skimming.
-        </h1>
-        <p class="text-base sm:text-lg leading-relaxed max-w-2xl mx-auto" style="color: var(--text-secondary);">
-            EduWise was born out of a simple conviction: studying shouldn't feel like wrestling with endless 150-page
-            slide decks and disconnected study apps.
-        </p>
+    <!-- Page Tag -->
+    <div class="mb-6 animate-enter">
+        <span class="editorial-stamp">
+            <i class="fas fa-compass text-[10px]"></i> About EduWise
+        </span>
     </div>
 
-    <!-- The Mission / What is EduWise -->
-    <div class="studious-card p-6 sm:p-10 mb-12 shadow-sm"
+    <!-- What is EduWise Card -->
+    <div class="studio-card p-6 sm:p-10 mb-10 shadow-sm animate-enter"
         style="background: var(--surface-card); border: 1.5px solid var(--border-ink);">
         <div class="flex items-center gap-3 mb-6 pb-4 border-b" style="border-color: var(--border);">
-            <div class="w-10 h-10 rounded-md flex items-center justify-center text-base"
+            <div class="w-10 h-10 rounded-md flex items-center justify-center text-base shrink-0"
                 style="background: var(--accent); color: var(--accent-ink); border: 1.5px solid var(--border-ink);">
                 <i class="fas fa-lightbulb"></i>
             </div>
             <div>
-                <h2 class="font-heading font-bold text-xl sm:text-2xl" style="color: var(--text-primary);">
+                <h1 class="font-heading font-bold text-2xl sm:text-3xl" style="color: var(--text-primary);">
                     What is EduWise?
-                </h2>
-                <p class="text-xs font-mono" style="color: var(--text-muted);">
-                    RAG-GROUNDED EDUCATIONAL STUDIO
-                </p>
+                </h1>
             </div>
         </div>
 
-        <div class="prose max-w-none text-sm sm:text-base leading-relaxed space-y-4"
-            style="color: var(--text-secondary);">
-            <p>
-                Generic AI study tools don't know your professor's syllabus, definitions or exam format,
-                so their answers can miss what your course actually teaches.
-            </p>
-            <p>
-                <strong>EduWise works from your own material.</strong> Using <em>Retrieval-Augmented Generation
-                    (RAG)</em>, EduWise indexes your uploaded course textbooks, lecture notes, and study PDFs into
-                semantic 768-dimensional vector spaces. When you request a quiz, presentation, or flashcard deck,
-                EduWise retrieves the closest passages from your selected material and gives them to the AI
-                as context. You can check those passages, since the output can still contain mistakes.
-            </p>
-        </div>
+        <p class="text-sm sm:text-base leading-relaxed" style="color: var(--text-secondary);">
+            EduWise uses AI to make study resources from a topic or from your own material. It uses
+            Retrieval-Augmented
+            Generation (RAG): your uploaded textbooks, lecture notes and PDFs are indexed, and when you ask for a
+            quiz,
+            presentation or other resource, the most relevant passages from your chosen material are given to the AI
+            as
+            context. You can see those passages.
+        </p>
 
-        <!-- 4 Pillars Grid -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-8 pt-6 border-t" style="border-color: var(--border);">
-            <div class="p-4 rounded-lg transition-colors"
-                style="background: var(--surface-subtle); border: 1px solid var(--border);">
-                <div class="flex items-center gap-2 mb-2 font-heading font-bold text-sm"
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-8 pt-6 border-t text-left"
+            style="border-color: var(--border);">
+            <div class="p-4 rounded-lg" style="background: var(--surface-raised); border: 1px solid var(--border);">
+                <div class="flex items-center gap-2 mb-1.5 font-heading font-bold text-sm"
                     style="color: var(--text-primary);">
-                    <i class="fas fa-layer-group text-xs" style="color: var(--accent);"></i>
-                    <span>Boundary-Aware Chunking</span>
+                    <i class="fas fa-book-open text-xs" style="color: var(--accent);"></i>
+                    <span>Your own material</span>
                 </div>
                 <p class="text-xs leading-relaxed" style="color: var(--text-muted);">
-                    Documents are split near paragraph and sentence boundaries into overlapping chunks to help preserve context.
+                    Upload PDFs, Word docs, or text notes to generate based on your uploaded notes.
                 </p>
             </div>
 
-            <div class="p-4 rounded-lg transition-colors"
-                style="background: var(--surface-subtle); border: 1px solid var(--border);">
-                <div class="flex items-center gap-2 mb-2 font-heading font-bold text-sm"
+            <div class="p-4 rounded-lg" style="background: var(--surface-raised); border: 1px solid var(--border);">
+                <div class="flex items-center gap-2 mb-1.5 font-heading font-bold text-sm"
                     style="color: var(--text-primary);">
-                    <i class="fas fa-database text-xs" style="color: var(--olive);"></i>
-                    <span>pgvector Semantic Search</span>
+                    <i class="fas fa-layer-group text-xs" style="color: var(--olive);"></i>
+                    <span>Six study formats</span>
                 </div>
                 <p class="text-xs leading-relaxed" style="color: var(--text-muted);">
-                    Cosine similarity search retrieves the five closest passages from your selected knowledge source.
+                    Generate quizzes, flashcards, spoken explanations, summaries, slides (.pptx), or PDF
+                    notes.
                 </p>
             </div>
 
-            <div class="p-4 rounded-lg transition-colors"
-                style="background: var(--surface-subtle); border: 1px solid var(--border);">
-                <div class="flex items-center gap-2 mb-2 font-heading font-bold text-sm"
+            <div class="p-4 rounded-lg" style="background: var(--surface-raised); border: 1px solid var(--border);">
+                <div class="flex items-center gap-2 mb-1.5 font-heading font-bold text-sm"
                     style="color: var(--text-primary);">
-                    <i class="fas fa-brain text-xs" style="color: var(--ochre);"></i>
-                    <span>Gemini 3.1 Flash Lite Synthesis</span>
+                    <i class="fas fa-magnifying-glass text-xs" style="color: var(--ochre);"></i>
+                    <span>Verify sources</span>
                 </div>
                 <p class="text-xs leading-relaxed" style="color: var(--text-muted);">
-                    Generates interactive self-grading quizzes, tactile 3D flip flashcards, and teacher-like
-                    explanations that can draw on your uploaded syllabus.
+                    View the retrieved passages sent to the AI on grounded results to check
+                    important facts.
                 </p>
             </div>
 
-            <div class="p-4 rounded-lg transition-colors"
-                style="background: var(--surface-subtle); border: 1px solid var(--border);">
-                <div class="flex items-center gap-2 mb-2 font-heading font-bold text-sm"
+            <div class="p-4 rounded-lg" style="background: var(--surface-raised); border: 1px solid var(--border);">
+                <div class="flex items-center gap-2 mb-1.5 font-heading font-bold text-sm"
                     style="color: var(--text-primary);">
-                    <i class="fas fa-file-export text-xs" style="color: var(--accent);"></i>
-                    <span>Native Export Engines</span>
+                    <i class="fas fa-bookmark text-xs" style="color: var(--plum);"></i>
+                    <span>Use as a guest or sign in for more</span>
                 </div>
                 <p class="text-xs leading-relaxed" style="color: var(--text-muted);">
-                    Automated generation of publication-ready PowerPoint (<code
-                        class="text-[11px] font-mono">.pptx</code>) presentations and vectorized ReportLab (<code
-                        class="text-[11px] font-mono">.pdf</code>) study guides.
+                    Use quizzes, flashcards, explanations, and summaries without signing in, or
+                    signup for free to generate PDFs, PPTs and enjoy other features.
                 </p>
             </div>
         </div>
     </div>
 
     <!-- Creator Spotlight Card -->
-    <div class="studious-card p-6 sm:p-10 mb-12 shadow-sm relative overflow-hidden"
+    <div class="studio-card p-6 sm:p-10 mb-10 shadow-sm relative overflow-hidden"
         style="background: var(--surface-card); border: 1.5px solid var(--border-ink);">
         <!-- Subtle corner watermark -->
         <div class="absolute -right-6 -bottom-6 opacity-5 pointer-events-none select-none text-9xl">
@@ -132,12 +110,13 @@ materials into interactive quizzes, tactile flashcards, and presentation slides.
                     AM
                 </div>
                 <div>
-                    <div class="flex flex-wrap items-center gap-2">
-                        <h2 class="font-heading font-bold text-2xl sm:text-3xl" style="color: var(--text-primary);">
-                            Abhinav M
-                        </h2>
-                        <span class="editorial-stamp !text-[10px] !py-0.5">Creator &amp; Architect</span>
-                    </div>
+                    <h2 class="font-heading font-bold text-2xl sm:text-3xl leading-tight"
+                        style="color: var(--text-primary);">
+                        Abhinav M
+                    </h2>
+                    <p class="text-xs sm:text-sm font-medium mt-0.5" style="color: var(--text-muted);">
+                        Abhinav Muralidhar
+                    </p>
                 </div>
             </div>
 
@@ -161,87 +140,74 @@ materials into interactive quizzes, tactile flashcards, and presentation slides.
             </div>
         </div>
 
-        <div class="space-y-4 text-sm sm:text-base leading-relaxed" style="color: var(--text-secondary);">
+        <div class="space-y-3.5 text-sm sm:text-base leading-relaxed" style="color: var(--text-secondary);">
             <p>
-                Hi! I'm <strong>Abhinav M</strong> (<span class="font-normal" style="color: var(--text-muted);">Abhinav
-                    Muralidhar</span>), a full-stack and AI developer passionate about engineering software that reduces
-                cognitive fatigue and makes learning rewarding.
+                I'm <strong>Abhinav M</strong>, a full-stack and AI developer based in
+                Bengaluru.
             </p>
             <p>
-                I built <strong>EduWise</strong> to tackle a personal pain point experienced during intense exam cycles:
-                spending hours creating study questions, summarizing textbook chapters, and preparing presentation
-                slides instead of actually engaging with the concepts.
+                I built EduWise to solve a simple problem: spending hours generating quizzes,
+                flashcards,
+                summaries, and slides instead of actually studying.
             </p>
             <p>
-                Rather than treating AI as a generic novelty chat box, I wanted to build a cohesive, tactile learning
-                environment that uses your documents as context. Every design decision—from the
-                tactile card borders and warm paper aesthetic to the custom pgvector dual-dialect storage—was chosen to
-                make serious learning focused, reliable, and distraction-free.
+                When you upload your own PDFs, Word docs, or notes, EduWise pulls the closest
+                passages as context and
+                shows them alongside the result so you can check anything important.
             </p>
         </div>
 
         <!-- Tech Stack Tags -->
         <div class="mt-8 pt-6 border-t" style="border-color: var(--border);">
             <p class="text-xs font-mono font-bold uppercase tracking-wider mb-3" style="color: var(--text-muted);">
-                Engineered With
+                Built with
             </p>
             <div class="flex flex-wrap gap-2 text-xs">
                 <span class="px-3 py-1 rounded-md font-mono"
-                    style="background: var(--surface-subtle); border: 1px solid var(--border); color: var(--text-primary);">
-                    Python 3.11 &amp; Flask
+                    style="background: var(--surface-raised); border: 1px solid var(--border); color: var(--text-primary);">
+                    Python &amp; Flask
                 </span>
                 <span class="px-3 py-1 rounded-md font-mono"
-                    style="background: var(--surface-subtle); border: 1px solid var(--border); color: var(--text-primary);">
-                    Google Gemini 3.1 Flash Lite
+                    style="background: var(--surface-raised); border: 1px solid var(--border); color: var(--text-primary);">
+                    Google Gemini
                 </span>
                 <span class="px-3 py-1 rounded-md font-mono"
-                    style="background: var(--surface-subtle); border: 1px solid var(--border); color: var(--text-primary);">
+                    style="background: var(--surface-raised); border: 1px solid var(--border); color: var(--text-primary);">
                     PostgreSQL + pgvector
                 </span>
                 <span class="px-3 py-1 rounded-md font-mono"
-                    style="background: var(--surface-subtle); border: 1px solid var(--border); color: var(--text-primary);">
-                    SQLAlchemy &amp; Neon DB
+                    style="background: var(--surface-raised); border: 1px solid var(--border); color: var(--text-primary);">
+                    SQLAlchemy
                 </span>
                 <span class="px-3 py-1 rounded-md font-mono"
-                    style="background: var(--surface-subtle); border: 1px solid var(--border); color: var(--text-primary);">
-                    ReportLab Vector PDF
+                    style="background: var(--surface-raised); border: 1px solid var(--border); color: var(--text-primary);">
+                    ReportLab
                 </span>
                 <span class="px-3 py-1 rounded-md font-mono"
-                    style="background: var(--surface-subtle); border: 1px solid var(--border); color: var(--text-primary);">
-                    python-pptx Presentation Engine
+                    style="background: var(--surface-raised); border: 1px solid var(--border); color: var(--text-primary);">
+                    python-pptx
                 </span>
                 <span class="px-3 py-1 rounded-md font-mono"
-                    style="background: var(--surface-subtle); border: 1px solid var(--border); color: var(--text-primary);">
-                    Tailwind + Custom Tactile CSS
+                    style="background: var(--surface-raised); border: 1px solid var(--border); color: var(--text-primary);">
+                    Tailwind CSS
                 </span>
             </div>
         </div>
     </div>
 
     <!-- Call to action -->
-    <div class="text-center p-8 rounded-xl" style="background: var(--surface-card); border: 1.5px solid var(--border);">
-        <h3 class="font-heading font-bold text-xl sm:text-2xl mb-3" style="color: var(--text-primary);">
-            Start studying with your own documents today.
-        </h3>
-        <p class="text-xs sm:text-sm mb-6 max-w-lg mx-auto" style="color: var(--text-muted);">
-            Upload your syllabus or lecture PDF and generate interactive quizzes, flashcards, and notes.
-        </p>
-        <div class="flex flex-wrap items-center justify-center gap-3">
-            {% if session.get('user_id') %}
-            <a href="{{ url_for('dashboard.index') }}" class="btn-primary !py-2.5 !px-6 text-sm">
-                <span>Go to Workspace</span>
-                <i class="fas fa-arrow-right text-xs"></i>
-            </a>
-            {% else %}
-            <a href="{{ url_for('auth.signup') }}" class="btn-primary !py-2.5 !px-6 text-sm">
-                <span>Create Free Account</span>
-                <i class="fas fa-arrow-right text-xs"></i>
-            </a>
-            <a href="{{ url_for('dashboard.home') }}#quick-try" class="btn-soft !py-2.5 !px-5 text-sm">
-                <span>Try Guest Playground</span>
-            </a>
-            {% endif %}
-        </div>
+    <div class="text-center">
+        {% if session.get('user_id') %}
+        <a href="{{ url_for('dashboard.index') }}" class="btn-primary !py-2.5 !px-6 text-sm">
+            <span>Go to Workspace</span>
+            <i class="fas fa-arrow-right text-xs"></i>
+        </a>
+        {% else %}
+        <a href="{{ url_for('auth.signup') }}" class="btn-primary !py-2.5 !px-6 text-sm">
+            <span>Create free account</span>
+            <i class="fas fa-arrow-right text-xs"></i>
+        </a>
+        {% endif %}
     </div>
 </div>
 {% endblock %}

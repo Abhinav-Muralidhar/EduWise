@@ -1,0 +1,36 @@
+<div id="toast-container"></div>
+
+<script id="flash-data" type="application/json">
+    {{ get_flashed_messages(with_categories=true) | tojson }}
+</script>
+<script>
+    (function () {
+        const flashEl = document.getElementById('flash-data');
+        const flashText = flashEl ? flashEl.textContent : '';
+        const rawFlashes = flashText.trim() ? JSON.parse(flashText) : [];
+        const flashData = rawFlashes.map(f => ({ category: f[0], message: f[1] }));
+
+        const toastContainer = document.getElementById('toast-container');
+        window.showToast = function (message, category) {
+            if (!toastContainer) return;
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            let icon = '<i class="fas fa-graduation-cap logo-hat-tilt text-xs" style="color:var(--accent)"></i>';
+            if (category === 'success') icon = '<i class="fas fa-check-circle text-xs" style="color:var(--olive)"></i>';
+            if (category === 'error' || category === 'danger') icon = '<i class="fas fa-exclamation-circle text-xs" style="color:var(--coral)"></i>';
+
+            toast.innerHTML = icon + ' ';
+            const msgSpan = document.createElement('span');
+            msgSpan.textContent = message == null ? '' : String(message);
+            toast.appendChild(msgSpan);
+            toastContainer.appendChild(toast);
+            setTimeout(() => toast.classList.add('show'), 100);
+            setTimeout(() => {
+                toast.classList.remove('show');
+                setTimeout(() => toast.remove(), 400);
+            }, 5000);
+        };
+
+        flashData.forEach(f => window.showToast(f.message, f.category));
+    })();
+</script>
