@@ -328,11 +328,14 @@ def test_privacy_page_disclosures(client):
     assert res.status_code == 200
     assert b'Last updated: December 2026' in res.data
     assert b'https://ai.google.dev/gemini-api/terms' in res.data
-    assert b'Gemini API free tier' in res.data
-    assert b'guest inputs' in res.data
+    assert b"don't upload anything private or confidential" in res.data
+    assert b'free tier' in res.data
+    assert b'human reviewers may read it' in res.data
+    assert b'including guest ones' in res.data
     assert b'Cloudinary' in res.data
-    assert b'anyone who has the Cloudinary file URL can access that file directly' in res.data
-    assert b'Deleting a Saved Resource' in res.data
+    assert b'Anyone with the link can open them' in res.data
+    assert b'its slide or PDF file stays on Cloudinary' in res.data
+    assert b'Slide and PDF files on Cloudinary are not deleted' in res.data
 
 
 def test_save_and_reopen_explanation_without_gemini_and_with_passages(auth_client, app, test_user_id):

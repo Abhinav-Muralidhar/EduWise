@@ -107,88 +107,21 @@
         }
     </script>
     <style>
-        /* Subtle notebook dot-grid along wide-screen outer margins */
-        .paper-dot-grid {
-            background-image: radial-gradient(var(--border-strong) 1px, transparent 1px);
-            background-size: 24px 24px;
-            opacity: 0.45;
-            -webkit-mask-image: linear-gradient(to right, black 0%, transparent 18%, transparent 82%, black 100%);
-            mask-image: linear-gradient(to right, black 0%, transparent 18%, transparent 82%, black 100%);
-        }
-
-        /* Editorial wide-screen margin rails (hidden below 1380px so laptops never crowd) */
-        .margin-rail-art {
-            display: none;
-        }
-        @media (min-width: 1380px) {
-            .margin-rail-art {
-                display: block;
-            }
-        }
-
-        .how-step.step-pending {
-            opacity: 0;
-            transform: translateY(10px);
-        }
-        .how-step.animate-enter {
-            opacity: 0;
-            animation-fill-mode: both;
-        }
-        @media (prefers-reduced-motion: reduce) {
-            .how-step.step-pending {
-                opacity: 1;
-                transform: none;
-            }
-            .how-step.animate-enter {
-                opacity: 1;
-                animation: none !important;
-            }
-        }
-
-        @media (max-width: 767px) {
-            .features-shell {
-                background: var(--surface-card);
-                border: 1.5px solid var(--border-strong);
-                border-radius: var(--radius-lg);
-                box-shadow: var(--shadow-card);
-            }
-            .feature-item + .feature-item {
-                border-top: 1px solid var(--border);
-            }
-        }
-        @media (min-width: 768px) {
-            .feature-item {
-                background: var(--surface-card);
-                border: 1.5px solid var(--border-strong);
-                border-radius: var(--radius-lg);
-                box-shadow: var(--shadow-card);
-                transition: transform var(--dur-quick) var(--ease-tactile), border-color var(--dur-quick) ease, box-shadow var(--dur-quick) ease;
-            }
-            a.feature-item:hover {
-                border-color: var(--border-ink);
-                transform: translateY(-2px);
-                box-shadow: var(--shadow-tactile);
-            }
-        }
-
         #faq summary::-webkit-details-marker {
             display: none;
         }
 
-        .guest-tab-btn,
-        .preview-tab-btn {
+        .guest-tab-btn {
             background: transparent;
             color: var(--text-muted);
             border: 1.5px solid transparent;
             box-shadow: none;
             font-weight: 600;
         }
-        .guest-tab-btn:hover,
-        .preview-tab-btn:hover {
+        .guest-tab-btn:hover {
             color: var(--text-primary);
         }
-        .guest-tab-btn.is-active,
-        .preview-tab-btn.is-active {
+        .guest-tab-btn.is-active {
             background: var(--surface-card);
             color: var(--text-primary);
             border-color: var(--border-ink);
@@ -228,37 +161,10 @@
 <body class="font-sans min-h-screen flex flex-col relative selection:bg-[#E8590C] selection:text-white"
     style="background: var(--surface-page); color: var(--text-secondary);">
 
-    <!-- Subtle paper ambient background + wide-screen outer dot-grid -->
+    <!-- Subtle paper ambient background -->
     <div class="ambient-bg" aria-hidden="true">
-        <div class="absolute inset-0 paper-dot-grid hidden lg:block"></div>
         <div class="ambient-glow-1"></div>
         <div class="ambient-glow-2"></div>
-    </div>
-
-    <!-- Subtle editorial ink margin sketches on wide desktop screens (1380px+) -->
-    <div class="margin-rail-art fixed inset-y-0 left-0 w-24 pointer-events-none z-0 flex flex-col justify-around items-center py-28 opacity-[0.14]"
-        style="color: var(--text-primary);" aria-hidden="true">
-        <svg width="56" height="56" viewBox="0 0 64 64" fill="none">
-            <rect x="10" y="14" width="38" height="28" rx="4" stroke="currentColor" stroke-width="1.6" />
-            <rect x="16" y="20" width="38" height="28" rx="4" stroke="currentColor" stroke-width="1.6" fill="var(--surface-page)" />
-            <path d="M23 30h20M23 36h13" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" />
-        </svg>
-        <svg width="52" height="52" viewBox="0 0 64 64" fill="none">
-            <path d="M12 46V16M12 46h40" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
-            <path d="M16 42c8-2 12-22 20-22s10 14 14 16" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" />
-        </svg>
-    </div>
-    <div class="margin-rail-art fixed inset-y-0 right-0 w-24 pointer-events-none z-0 flex flex-col justify-around items-center py-28 opacity-[0.14]"
-        style="color: var(--text-primary);" aria-hidden="true">
-        <svg width="56" height="56" viewBox="0 0 64 64" fill="none">
-            <polygon points="32,10 50,20 50,42 32,52 14,42 14,20" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
-            <circle cx="32" cy="31" r="7" stroke="var(--accent)" stroke-width="1.8" />
-        </svg>
-        <svg width="56" height="56" viewBox="0 0 64 64" fill="none">
-            <path d="M16 14h24l8 8v28H16V14z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
-            <path d="M40 14v8h8" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" />
-            <path d="M23 30h18M23 37h18M23 44h10" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round" />
-        </svg>
     </div>
 
     <a href="#main-content" class="skip-link">Skip to content</a>
@@ -268,9 +174,9 @@
     <main id="main-content" class="flex-1 relative z-10">
         {% include '_toasts.html' %}
 
-        <!-- Band 1: Hero + Interactive Preview -->
+        <!-- Band 1: Hero + Guest Try Box -->
         <section class="py-10 sm:py-14 px-4 sm:px-6 relative z-10">
-            <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 items-center gap-8 lg:gap-12 animate-enter">
+            <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 items-start lg:items-center gap-8 lg:gap-12 animate-enter">
                 <div class="lg:col-span-6 text-center lg:text-left">
                     <div class="inline-flex items-center gap-2 mb-4">
                         <span class="editorial-stamp accent">
@@ -293,7 +199,7 @@
                             <span>Create free account</span>
                             <i class="fas fa-arrow-right text-xs"></i>
                         </a>
-                        <a href="#quick-try" class="btn-soft !py-3 !px-6 text-sm">
+                        <a href="#quick-try" class="btn-soft lg:!hidden !py-3 !px-6 text-sm">
                             <span class="bracket-num">[&rarr;]</span>
                             <span>Try without login</span>
                         </a>
@@ -313,412 +219,121 @@
                     </div>
                 </div>
 
-                <!-- Interactive Sample Output Card -->
-                <div class="lg:col-span-6">
+                <!-- Guest Try Box -->
+                <div id="quick-try" class="lg:col-span-6">
                     <div class="studio-card p-5 sm:p-6"
                         style="border: 2px solid var(--border-ink); box-shadow: var(--shadow-tactile-lg);">
-                        <!-- Preview Switcher Header -->
-                        <div class="flex flex-wrap items-center justify-between gap-2 pb-3.5 mb-4 border-b"
-                            style="border-color: var(--border);">
-                            <span class="editorial-stamp accent">Example</span>
-                            <div class="inline-flex items-center gap-1 p-0.5 rounded-md"
-                                style="background: var(--surface-raised);" role="tablist" aria-label="Sample preview modes">
-                                <button type="button" role="tab" aria-selected="true" id="preview-tab-quiz"
-                                    onclick="switchHeroPreview('quiz')"
-                                    class="preview-tab-btn is-active px-2.5 py-1 rounded text-[11px] transition-all">
-                                    Quiz
-                                </button>
-                                <button type="button" role="tab" aria-selected="false" id="preview-tab-card"
-                                    onclick="switchHeroPreview('card')"
-                                    class="preview-tab-btn px-2.5 py-1 rounded text-[11px] transition-all">
-                                    Flashcard
-                                </button>
-                                <button type="button" role="tab" aria-selected="false" id="preview-tab-sources"
-                                    onclick="switchHeroPreview('sources')"
-                                    class="preview-tab-btn px-2.5 py-1 rounded text-[11px] transition-all">
-                                    Sources
-                                </button>
-                            </div>
+                        <div class="flex items-center justify-between gap-2 mb-4">
+                            <span class="editorial-stamp">Guest Mode &middot; No login</span>
                         </div>
 
-                        <!-- Preview 1: Interactive Quiz -->
-                        <div id="preview-panel-quiz">
-                            <div class="flex items-center justify-between gap-2 mb-2">
-                                <span class="text-[11px] font-mono font-semibold uppercase tracking-wide"
-                                    style="color: var(--text-muted);">Biology &middot; Cell Respiration</span>
-                                <span id="hero-quiz-badge" class="text-[11px] font-mono font-bold"
-                                    style="color: var(--text-muted);">Click an option</span>
-                            </div>
-                            <p class="font-heading font-bold text-base sm:text-lg leading-snug mb-3.5"
-                                style="color: var(--text-primary);">
-                                What is the main role of mitochondria in a cell?
-                            </p>
-                            <div class="space-y-2" id="hero-quiz-options">
-                                <button type="button" onclick="selectHeroQuizOption(this, false)"
-                                    class="quiz-option-label text-left !min-h-0 !py-2.5 !px-3">
-                                    <span class="quiz-option-pill !w-6 !h-6 !text-[11px]">A</span>
-                                    <span class="text-xs sm:text-sm font-medium flex-1"
-                                        style="color: var(--text-secondary);">Store genetic DNA</span>
-                                </button>
-                                <button type="button" onclick="selectHeroQuizOption(this, true)"
-                                    class="quiz-option-label text-left !min-h-0 !py-2.5 !px-3">
-                                    <span class="quiz-option-pill !w-6 !h-6 !text-[11px]">B</span>
-                                    <span class="text-xs sm:text-sm font-medium flex-1"
-                                        style="color: var(--text-secondary);">Produce cellular energy (ATP)</span>
-                                </button>
-                                <button type="button" onclick="selectHeroQuizOption(this, false)"
-                                    class="quiz-option-label text-left !min-h-0 !py-2.5 !px-3">
-                                    <span class="quiz-option-pill !w-6 !h-6 !text-[11px]">C</span>
-                                    <span class="text-xs sm:text-sm font-medium flex-1"
-                                        style="color: var(--text-secondary);">Build plant cell walls</span>
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- Preview 2: Interactive Flashcard -->
-                        <div id="preview-panel-card" class="hidden">
-                            <div class="flex items-center justify-between gap-2 mb-2">
-                                <span class="text-[11px] font-mono font-semibold uppercase tracking-wide"
-                                    style="color: var(--text-muted);">Card 1 of 10</span>
-                                <span class="text-[11px] font-mono" style="color: var(--text-muted);">Click card to flip</span>
-                            </div>
-                            <button type="button" onclick="flipHeroCard()"
-                                class="w-full text-left p-5 rounded-xl border-2 transition-all min-h-[168px] flex flex-col justify-between cursor-pointer"
-                                style="background: var(--surface-raised); border-color: var(--border-ink); box-shadow: var(--shadow-tactile);">
-                                <span id="hero-card-side" class="editorial-stamp w-fit">Front &middot; Prompt</span>
-                                <p id="hero-card-text" class="font-heading font-bold text-lg leading-snug my-3"
-                                    style="color: var(--text-primary);">
-                                    Why do inner mitochondrial membranes have folds (cristae)?
-                                </p>
-                                <span class="text-xs font-semibold inline-flex items-center gap-1.5"
-                                    style="color: var(--accent);">
-                                    <i class="fas fa-rotate text-[11px]"></i>
-                                    <span id="hero-card-hint">Flip to reveal answer</span>
-                                </span>
+                        <!-- Tab Selector -->
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-5 p-1 rounded-lg"
+                            style="background: var(--surface-raised);">
+                            <button type="button" onclick="switchGuestTab('quiz')" id="tab-btn-quiz"
+                                class="guest-tab-btn is-active py-2 px-2.5 rounded-md text-xs flex items-center justify-center gap-1.5 transition-all">
+                                <i class="fas fa-puzzle-piece text-[11px]" style="color: var(--ochre);"></i>
+                                <span>Quiz</span>
+                            </button>
+                            <button type="button" onclick="switchGuestTab('flashcards')" id="tab-btn-flashcards"
+                                class="guest-tab-btn py-2 px-2.5 rounded-md text-xs flex items-center justify-center gap-1.5 transition-all">
+                                <i class="fas fa-layer-group text-[11px]" style="color: var(--olive);"></i>
+                                <span>Cards</span>
+                            </button>
+                            <button type="button" onclick="switchGuestTab('explain')" id="tab-btn-explain"
+                                class="guest-tab-btn py-2 px-2.5 rounded-md text-xs flex items-center justify-center gap-1.5 transition-all">
+                                <i class="fas fa-brain text-[11px]" style="color: var(--plum);"></i>
+                                <span>Explain</span>
+                            </button>
+                            <button type="button" onclick="switchGuestTab('summary')" id="tab-btn-summary"
+                                class="guest-tab-btn py-2 px-2.5 rounded-md text-xs flex items-center justify-center gap-1.5 transition-all">
+                                <i class="fas fa-compress-alt text-[11px]" style="color: var(--indigo-ink);"></i>
+                                <span>Summary</span>
                             </button>
                         </div>
 
-                        <!-- Preview 3: Grounded Source Passages -->
-                        <div id="preview-panel-sources" class="hidden">
-                            <div class="flex items-center justify-between gap-2 mb-2.5">
-                                <span class="text-[11px] font-mono font-semibold uppercase tracking-wide"
-                                    style="color: var(--text-muted);">Grounded in uploaded notes</span>
-                                <span class="text-[11px] font-mono font-semibold" style="color: var(--olive);">1 document</span>
+                        <!-- 1. Quiz Tab Form -->
+                        <form id="guest-form-quiz" method="POST" action="{{ url_for('generation.generate_quiz') }}"
+                            class="space-y-4">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                            <div>
+                                <label for="quiz_topic" class="label-caps block mb-2">Subject or Topic to Test</label>
+                                <input type="text" id="quiz_topic" name="topic" required maxlength="100" class="studio-input"
+                                    placeholder="e.g. Cognitive Psychology, Roman Republic, Organic Reaction Mechanisms">
                             </div>
-                            <div class="p-3.5 rounded-lg border"
-                                style="background: var(--surface-raised); border-color: var(--border-strong);">
-                                <div class="flex items-center gap-2 text-xs font-bold mb-1.5"
-                                    style="color: var(--text-primary);">
-                                    <i class="fas fa-file-pdf text-[11px]" style="color: var(--accent);"></i>
-                                    <span>Lecture_04_Cell_Energy.pdf</span>
-                                </div>
-                                <p class="text-[11px] font-mono uppercase tracking-wide mb-1"
-                                    style="color: var(--text-muted);">Passages provided to the model</p>
-                                <p class="text-xs leading-relaxed p-2.5 rounded border"
-                                    style="background: var(--surface-card); border-color: var(--border); color: var(--text-secondary);">
-                                    &ldquo;Mitochondria generate most of the cell&rsquo;s supply of adenosine triphosphate (ATP),
-                                    used as a source of chemical energy. Folded cristae expand the surface area for oxidative
-                                    phosphorylation...&rdquo;
-                                </p>
+                            <button type="submit" class="btn-primary w-full py-3">
+                                <i class="fas fa-wand-magic-sparkles text-xs"></i>
+                                <span>Generate Quiz Questions</span>
+                            </button>
+                        </form>
+
+                        <!-- 2. Flashcards Tab Form -->
+                        <form id="guest-form-flashcards" method="POST" action="{{ url_for('generation.generate_flashcards') }}"
+                            class="hidden space-y-4">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                            <div>
+                                <label for="flashcards_topic" class="label-caps block mb-2">Deck Topic</label>
+                                <input type="text" id="flashcards_topic" name="topic" required maxlength="100"
+                                    class="studio-input"
+                                    placeholder="e.g. Constitutional Law Amendments, Cellular Respiration Steps">
+                            </div>
+                            <button type="submit" class="btn-primary w-full py-3">
+                                <i class="fas fa-layer-group text-xs"></i>
+                                <span>Generate Flashcard Deck</span>
+                            </button>
+                        </form>
+
+                        <!-- 3. Explain Tab Form -->
+                        <form id="guest-form-explain" method="POST" action="{{ url_for('generation.present') }}"
+                            class="hidden space-y-4">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                            <div>
+                                <label for="explain_topic" class="label-caps block mb-2">Concept to Explain</label>
+                                <input type="text" id="explain_topic" name="topic" required maxlength="100" class="studio-input"
+                                    placeholder="e.g. Quantum Superposition, Supply and Demand Equilibrium">
+                            </div>
+                            <button type="submit" class="btn-primary w-full py-3">
+                                <i class="fas fa-brain text-xs"></i>
+                                <span>Generate Concept Breakdown</span>
+                            </button>
+                        </form>
+
+                        <!-- 4. Summary Tab Form -->
+                        <form id="guest-form-summary" method="POST" action="{{ url_for('generation.summarize_text') }}"
+                            class="hidden space-y-4">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+                            <div>
+                                <label for="summary_text" class="label-caps block mb-2">Paste Text to Distill</label>
+                                <textarea id="summary_text" name="text" rows="4" required maxlength="5000"
+                                    class="studio-input resize-none py-2.5"
+                                    placeholder="Paste lecture transcript, reading excerpt, or essay draft here..."></textarea>
+                            </div>
+                            <button type="submit" class="btn-primary w-full py-3">
+                                <i class="fas fa-compress-alt text-xs"></i>
+                                <span>Summarize</span>
+                            </button>
+                        </form>
+
+                        <!-- 3 example chips per tab (fill only, do not submit) -->
+                        <div class="mt-4 pt-4 border-t flex flex-wrap items-center gap-2 text-xs"
+                            style="border-color: var(--border);">
+                            <span class="font-mono text-[11px] uppercase tracking-wide mr-1"
+                                style="color: var(--text-muted);">Examples:</span>
+                            <div id="guest-sample-chips" class="flex flex-wrap items-center gap-2">
+                                <button type="button" data-sample-idx="0" onclick="fillGuestSampleByIndex(0)"
+                                    class="sample-chip px-2.5 py-1 rounded-md text-xs font-medium">Photosynthesis</button>
+                                <button type="button" data-sample-idx="1" onclick="fillGuestSampleByIndex(1)"
+                                    class="sample-chip px-2.5 py-1 rounded-md text-xs font-medium">Roman Republic</button>
+                                <button type="button" data-sample-idx="2" onclick="fillGuestSampleByIndex(2)"
+                                    class="sample-chip px-2.5 py-1 rounded-md text-xs font-medium">TCP vs UDP</button>
                             </div>
                         </div>
 
-                        <div class="mt-4 pt-3 border-t flex items-center justify-between text-xs"
-                            style="border-color: var(--border); color: var(--text-muted);">
-                            <span>Works on any subject</span>
-                            <a href="#quick-try" class="font-bold hover:underline inline-flex items-center gap-1"
-                                style="color: var(--accent);">
-                                <span>Try your own topic</span>
-                                <i class="fas fa-arrow-down text-[10px]"></i>
-                            </a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Band 2: Guest Studio (moved right below Hero for immediate use) -->
-        <section id="quick-try" class="py-14 sm:py-16 px-4 sm:px-6 border-t border-b relative z-10 transition-colors"
-            style="background: var(--surface-raised); border-color: var(--border);">
-            <div class="max-w-3xl mx-auto">
-                <div class="text-center mb-8">
-                    <span class="editorial-stamp mb-3">Guest Mode</span>
-                    <h2 class="text-2xl sm:text-4xl font-bold font-heading tracking-tight mb-2"
-                        style="color: var(--text-primary);">
-                        Try it now
-                    </h2>
-                    <p class="text-sm max-w-md mx-auto" style="color: var(--text-secondary);">
-                        Pick a tool and enter a topic — no account required.
-                    </p>
-                </div>
-
-                <!-- Segmented Studio Tabs -->
-                <div class="studio-card p-5 sm:p-8"
-                    style="border: 2px solid var(--border-ink); box-shadow: var(--shadow-tactile-lg);">
-                    <!-- Tab Selector -->
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-6 p-1 rounded-lg"
-                        style="background: var(--surface-raised);">
-                        <button type="button" onclick="switchGuestTab('quiz')" id="tab-btn-quiz"
-                            class="guest-tab-btn is-active py-2.5 px-3 rounded-md text-xs flex items-center justify-center gap-1.5 transition-all">
-                            <i class="fas fa-puzzle-piece text-[11px]" style="color: var(--ochre);"></i>
-                            <span>Quiz</span>
-                        </button>
-                        <button type="button" onclick="switchGuestTab('flashcards')" id="tab-btn-flashcards"
-                            class="guest-tab-btn py-2.5 px-3 rounded-md text-xs flex items-center justify-center gap-1.5 transition-all">
-                            <i class="fas fa-layer-group text-[11px]" style="color: var(--olive);"></i>
-                            <span>Cards</span>
-                        </button>
-                        <button type="button" onclick="switchGuestTab('explain')" id="tab-btn-explain"
-                            class="guest-tab-btn py-2.5 px-3 rounded-md text-xs flex items-center justify-center gap-1.5 transition-all">
-                            <i class="fas fa-brain text-[11px]" style="color: var(--plum);"></i>
-                            <span>Explain</span>
-                        </button>
-                        <button type="button" onclick="switchGuestTab('summary')" id="tab-btn-summary"
-                            class="guest-tab-btn py-2.5 px-3 rounded-md text-xs flex items-center justify-center gap-1.5 transition-all">
-                            <i class="fas fa-compress-alt text-[11px]" style="color: var(--indigo-ink);"></i>
-                            <span>Summary</span>
-                        </button>
-                    </div>
-
-                    <!-- 1. Quiz Tab Form -->
-                    <form id="guest-form-quiz" method="POST" action="{{ url_for('generation.generate_quiz') }}"
-                        class="space-y-4">
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-                        <div>
-                            <label for="quiz_topic" class="label-caps block mb-2">Subject or Topic to Test</label>
-                            <input type="text" id="quiz_topic" name="topic" required maxlength="100" class="studio-input"
-                                placeholder="e.g. Cognitive Psychology, Roman Republic, Organic Reaction Mechanisms">
-                        </div>
-                        <button type="submit" class="btn-primary w-full py-3">
-                            <i class="fas fa-wand-magic-sparkles text-xs"></i>
-                            <span>Generate Quiz Questions</span>
-                        </button>
-                    </form>
-
-                    <!-- 2. Flashcards Tab Form -->
-                    <form id="guest-form-flashcards" method="POST" action="{{ url_for('generation.generate_flashcards') }}"
-                        class="hidden space-y-4">
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-                        <div>
-                            <label for="flashcards_topic" class="label-caps block mb-2">Deck Topic</label>
-                            <input type="text" id="flashcards_topic" name="topic" required maxlength="100"
-                                class="studio-input"
-                                placeholder="e.g. Constitutional Law Amendments, Cellular Respiration Steps">
-                        </div>
-                        <button type="submit" class="btn-primary w-full py-3">
-                            <i class="fas fa-layer-group text-xs"></i>
-                            <span>Generate Flashcard Deck</span>
-                        </button>
-                    </form>
-
-                    <!-- 3. Explain Tab Form -->
-                    <form id="guest-form-explain" method="POST" action="{{ url_for('generation.present') }}"
-                        class="hidden space-y-4">
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-                        <div>
-                            <label for="explain_topic" class="label-caps block mb-2">Concept to Explain</label>
-                            <input type="text" id="explain_topic" name="topic" required maxlength="100" class="studio-input"
-                                placeholder="e.g. Quantum Superposition, Supply and Demand Equilibrium">
-                        </div>
-                        <button type="submit" class="btn-primary w-full py-3">
-                            <i class="fas fa-brain text-xs"></i>
-                            <span>Generate Concept Breakdown</span>
-                        </button>
-                    </form>
-
-                    <!-- 4. Summary Tab Form -->
-                    <form id="guest-form-summary" method="POST" action="{{ url_for('generation.summarize_text') }}"
-                        class="hidden space-y-4">
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
-                        <div>
-                            <label for="summary_text" class="label-caps block mb-2">Paste Text to Distill</label>
-                            <textarea id="summary_text" name="text" rows="4" required maxlength="5000"
-                                class="studio-input resize-none py-2.5"
-                                placeholder="Paste lecture transcript, reading excerpt, or essay draft here..."></textarea>
-                        </div>
-                        <button type="submit" class="btn-primary w-full py-3">
-                            <i class="fas fa-compress-alt text-xs"></i>
-                            <span>Summarize</span>
-                        </button>
-                    </form>
-
-                    <!-- 1-click sample fillers -->
-                    <div class="mt-4 pt-4 border-t flex flex-wrap items-center gap-2 text-xs"
-                        style="border-color: var(--border);">
-                        <span class="font-mono text-[11px] uppercase tracking-wide mr-1"
-                            style="color: var(--text-muted);">Try sample:</span>
-                        <button type="button" onclick="fillGuestSample('Photosynthesis')"
-                            class="sample-chip px-2.5 py-1 rounded-md text-xs font-medium">Photosynthesis</button>
-                        <button type="button" onclick="fillGuestSample('TCP vs UDP')"
-                            class="sample-chip px-2.5 py-1 rounded-md text-xs font-medium">TCP vs UDP</button>
-                        <button type="button" onclick="fillGuestSample('Supply and Demand')"
-                            class="sample-chip px-2.5 py-1 rounded-md text-xs font-medium">Supply &amp; Demand</button>
-                        <button type="button" onclick="fillGuestSample('French Revolution')"
-                            class="sample-chip px-2.5 py-1 rounded-md text-xs font-medium">French Revolution</button>
-                    </div>
-
-                    <p class="text-center text-xs mt-4" style="color: var(--text-muted);">
-                        <i class="fas fa-info-circle text-[10px] mr-1"></i> Guest results are not saved. <a
-                            href="{{ url_for('auth.signup') }}" class="font-bold underline"
-                            style="color: var(--accent);">Sign up free</a> to save results and upload your own notes.
-                    </p>
-                </div>
-            </div>
-        </section>
-
-        <!-- Band 3: What You Can Make + How It Works -->
-        <section id="features" class="py-16 px-4 sm:px-6 relative z-10 transition-colors">
-            <div class="max-w-6xl mx-auto">
-                <div class="text-center mb-10">
-                    <h2 class="text-2xl sm:text-4xl font-bold font-heading tracking-tight mb-2"
-                        style="color: var(--text-primary);">
-                        What you can make
-                    </h2>
-                    <p class="text-sm" style="color: var(--text-muted);">
-                        Click any guest tool below to open it above, or create a free account for exports and uploads.
-                    </p>
-                </div>
-
-                <div class="features-shell">
-                    <div class="grid grid-cols-1 md:grid-cols-3 md:gap-5">
-                        <a href="#quick-try" onclick="jumpToGuestTab('quiz')"
-                            class="feature-item p-4 md:p-5 h-full flex flex-col gap-3.5 no-underline">
-                            <div class="w-full flex items-center justify-between gap-2">
-                                <div class="w-9 h-9 rounded-md flex items-center justify-center flex-shrink-0"
-                                    style="background: var(--ochre-surface); color: var(--ochre);">
-                                    <i class="fas fa-puzzle-piece text-sm"></i>
-                                </div>
-                                <span class="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded"
-                                    style="background: var(--olive-surface); color: var(--olive);">No login</span>
-                            </div>
-                            <div class="min-w-0">
-                                <h3 class="font-heading text-base font-bold leading-snug" style="color: var(--text-primary);">Quiz</h3>
-                                <p class="text-sm leading-relaxed mt-0.5" style="color: var(--text-secondary);">Questions with a score at the end</p>
-                            </div>
-                        </a>
-
-                        <a href="#quick-try" onclick="jumpToGuestTab('flashcards')"
-                            class="feature-item p-4 md:p-5 h-full flex flex-col gap-3.5 no-underline">
-                            <div class="w-full flex items-center justify-between gap-2">
-                                <div class="w-9 h-9 rounded-md flex items-center justify-center flex-shrink-0"
-                                    style="background: var(--olive-surface); color: var(--olive);">
-                                    <i class="fas fa-layer-group text-sm"></i>
-                                </div>
-                                <span class="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded"
-                                    style="background: var(--olive-surface); color: var(--olive);">No login</span>
-                            </div>
-                            <div class="min-w-0">
-                                <h3 class="font-heading text-base font-bold leading-snug" style="color: var(--text-primary);">Flashcards</h3>
-                                <p class="text-sm leading-relaxed mt-0.5" style="color: var(--text-secondary);">A card deck on your topic</p>
-                            </div>
-                        </a>
-
-                        <a href="#quick-try" onclick="jumpToGuestTab('explain')"
-                            class="feature-item p-4 md:p-5 h-full flex flex-col gap-3.5 no-underline">
-                            <div class="w-full flex items-center justify-between gap-2">
-                                <div class="w-9 h-9 rounded-md flex items-center justify-center flex-shrink-0"
-                                    style="background: var(--plum-surface); color: var(--plum);">
-                                    <i class="fas fa-brain text-sm"></i>
-                                </div>
-                                <span class="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded"
-                                    style="background: var(--olive-surface); color: var(--olive);">No login</span>
-                            </div>
-                            <div class="min-w-0">
-                                <h3 class="font-heading text-base font-bold leading-snug" style="color: var(--text-primary);">Explanation</h3>
-                                <p class="text-sm leading-relaxed mt-0.5" style="color: var(--text-secondary);">A short explanation you can read or listen to</p>
-                            </div>
-                        </a>
-
-                        <a href="#quick-try" onclick="jumpToGuestTab('summary')"
-                            class="feature-item p-4 md:p-5 h-full flex flex-col gap-3.5 no-underline">
-                            <div class="w-full flex items-center justify-between gap-2">
-                                <div class="w-9 h-9 rounded-md flex items-center justify-center flex-shrink-0"
-                                    style="background: var(--indigo-surface); color: var(--indigo-ink);">
-                                    <i class="fas fa-compress-alt text-sm"></i>
-                                </div>
-                                <span class="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded"
-                                    style="background: var(--olive-surface); color: var(--olive);">No login</span>
-                            </div>
-                            <div class="min-w-0">
-                                <h3 class="font-heading text-base font-bold leading-snug" style="color: var(--text-primary);">Summary</h3>
-                                <p class="text-sm leading-relaxed mt-0.5" style="color: var(--text-secondary);">Key points from text you paste</p>
-                            </div>
-                        </a>
-
-                        <a href="{{ url_for('auth.signup') }}"
-                            class="feature-item p-4 md:p-5 h-full flex flex-col gap-3.5 no-underline">
-                            <div class="w-full flex items-center justify-between gap-2">
-                                <div class="w-9 h-9 rounded-md flex items-center justify-center flex-shrink-0"
-                                    style="background: var(--accent-surface); color: var(--accent);">
-                                    <i class="fas fa-file-powerpoint text-sm"></i>
-                                </div>
-                                <span class="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded inline-flex items-center gap-1"
-                                    style="background: var(--surface-raised); color: var(--text-muted);">
-                                    <i class="fas fa-lock text-[9px]" title="Login required" aria-label="Login required"></i>
-                                    Free account
-                                </span>
-                            </div>
-                            <div class="min-w-0">
-                                <h3 class="font-heading text-base font-bold leading-snug" style="color: var(--text-primary);">Slides</h3>
-                                <p class="text-sm leading-relaxed mt-0.5" style="color: var(--text-secondary);">A PowerPoint (.pptx) download</p>
-                            </div>
-                        </a>
-
-                        <a href="{{ url_for('auth.signup') }}"
-                            class="feature-item p-4 md:p-5 h-full flex flex-col gap-3.5 no-underline">
-                            <div class="w-full flex items-center justify-between gap-2">
-                                <div class="w-9 h-9 rounded-md flex items-center justify-center flex-shrink-0"
-                                    style="background: var(--coral-surface); color: var(--coral);">
-                                    <i class="fas fa-file-pdf text-sm"></i>
-                                </div>
-                                <span class="text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded inline-flex items-center gap-1"
-                                    style="background: var(--surface-raised); color: var(--text-muted);">
-                                    <i class="fas fa-lock text-[9px]" title="Login required" aria-label="Login required"></i>
-                                    Free account
-                                </span>
-                            </div>
-                            <div class="min-w-0">
-                                <h3 class="font-heading text-base font-bold leading-snug" style="color: var(--text-primary);">Notes</h3>
-                                <p class="text-sm leading-relaxed mt-0.5" style="color: var(--text-secondary);">A PDF download</p>
-                            </div>
-                        </a>
-                    </div>
-                </div>
-
-                <!-- How It Works -->
-                <div id="how-it-works" class="mt-12 pt-10 border-t" style="border-color: var(--border);">
-                    <h3 class="font-heading text-xl sm:text-2xl font-bold text-center mb-8" style="color: var(--text-primary);">
-                        How it works
-                    </h3>
-
-                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-0">
-                        <div class="how-step relative flex items-start md:flex-col md:items-center md:text-center gap-4 md:gap-3 md:px-4">
-                            <span class="md:hidden absolute left-[15px] top-8 -bottom-6 w-[2px]" style="background: var(--border-strong);" aria-hidden="true"></span>
-                            <span class="hidden md:block absolute top-[15px] left-[calc(50%+16px)] w-[calc(100%-32px)] h-[2px]" style="background: var(--border-strong);" aria-hidden="true"></span>
-                            <div class="relative z-10 w-8 h-8 rounded-full flex items-center justify-center text-xs font-mono font-bold flex-shrink-0"
-                                style="background: var(--accent); color: var(--accent-ink); border: 1.5px solid var(--border-ink);">
-                                1
-                            </div>
-                            <p class="text-sm font-semibold pt-1 md:pt-0" style="color: var(--text-primary);">Add a topic or notes</p>
-                        </div>
-
-                        <div class="how-step relative flex items-start md:flex-col md:items-center md:text-center gap-4 md:gap-3 md:px-4">
-                            <span class="md:hidden absolute left-[15px] top-8 -bottom-6 w-[2px]" style="background: var(--border-strong);" aria-hidden="true"></span>
-                            <span class="hidden md:block absolute top-[15px] left-[calc(50%+16px)] w-[calc(100%-32px)] h-[2px]" style="background: var(--border-strong);" aria-hidden="true"></span>
-                            <div class="relative z-10 w-8 h-8 rounded-full flex items-center justify-center text-xs font-mono font-bold flex-shrink-0"
-                                style="background: var(--accent); color: var(--accent-ink); border: 1.5px solid var(--border-ink);">
-                                2
-                            </div>
-                            <p class="text-sm font-semibold pt-1 md:pt-0" style="color: var(--text-primary);">Pick a format</p>
-                        </div>
-
-                        <div class="how-step relative flex items-start md:flex-col md:items-center md:text-center gap-4 md:gap-3 md:px-4">
-                            <div class="relative z-10 w-8 h-8 rounded-full flex items-center justify-center text-xs font-mono font-bold flex-shrink-0"
-                                style="background: var(--accent); color: var(--accent-ink); border: 1.5px solid var(--border-ink);">
-                                3
-                            </div>
-                            <p class="text-sm font-semibold pt-1 md:pt-0" style="color: var(--text-primary);">Study or download</p>
-                        </div>
+                        <p class="text-center text-xs mt-4" style="color: var(--text-muted);">
+                            <i class="fas fa-info-circle text-[10px] mr-1"></i> Guest results are not saved. <a
+                                href="{{ url_for('auth.signup') }}" class="font-bold underline"
+                                style="color: var(--accent);">Sign up free</a> to save results and upload your own notes.
+                        </p>
                     </div>
                 </div>
             </div>
@@ -763,9 +378,9 @@
                                 style="background: var(--surface-card); border-color: var(--border);">
                                 <span class="font-semibold flex items-center gap-2" style="color: var(--text-primary);">
                                     <i class="fas fa-magnifying-glass" style="color: var(--olive);"></i>
-                                    2. Retrieve 5 closest passages
+                                    2. Find the 5 closest passages
                                 </span>
-                                <span class="font-mono text-[11px]" style="color: var(--olive);">pgvector RAG</span>
+                                <span class="font-mono text-[11px]" style="color: var(--olive);">Automatic</span>
                             </div>
                             <div class="flex items-center justify-between text-xs p-2.5 rounded-lg border"
                                 style="background: var(--surface-card); border-color: var(--border);">
@@ -847,65 +462,54 @@
     {% include '_footer.html' %}
 
     <script>
-        // Hero interactive sample preview
-        let heroCardFlipped = false;
-        function switchHeroPreview(mode) {
-            const modes = ['quiz', 'card', 'sources'];
-            modes.forEach(m => {
-                const panel = document.getElementById(`preview-panel-${m}`);
-                const tab = document.getElementById(`preview-tab-${m}`);
-                const active = m === mode;
-                if (panel) panel.classList.toggle('hidden', !active);
-                if (tab) {
-                    tab.classList.toggle('is-active', active);
-                    tab.setAttribute('aria-selected', active ? 'true' : 'false');
+        const TAB_SAMPLES = {
+            quiz: [
+                { label: 'Photosynthesis', value: 'Photosynthesis' },
+                { label: 'Roman Republic', value: 'Roman Republic' },
+                { label: 'TCP vs UDP', value: 'TCP vs UDP' }
+            ],
+            flashcards: [
+                { label: 'Cell Organelles', value: 'Cell Organelles' },
+                { label: 'US Amendments', value: 'Constitutional Law Amendments' },
+                { label: 'Organic Groups', value: 'Organic Chemistry Functional Groups' }
+            ],
+            explain: [
+                { label: 'Quantum Superposition', value: 'Quantum Superposition' },
+                { label: 'Supply & Demand', value: 'Supply and Demand Equilibrium' },
+                { label: 'Neural Networks', value: 'Artificial Neural Networks' }
+            ],
+            summary: [
+                {
+                    label: 'Chloroplast Reactions',
+                    value: 'Photosynthesis converts light energy into chemical energy inside chloroplasts. During the light-dependent reactions, chlorophyll absorbs photons to split water and generate ATP and NADPH, which then power the Calvin cycle to fix carbon dioxide into glucose.'
+                },
+                {
+                    label: 'TCP vs UDP Delivery',
+                    value: 'TCP is a connection-oriented transport protocol that guarantees ordered, reliable packet delivery using three-way handshakes, acknowledgments, and retransmissions. UDP is connectionless and sends datagrams without delivery guarantees, trading reliability for lower latency in streaming and DNS.'
+                },
+                {
+                    label: 'Three Estates (1789)',
+                    value: 'Beginning in 1789 amid fiscal crisis and social inequality under the Three Estates, the French Revolution dismantled the absolute monarchy and feudal privileges. Key milestones included the storming of the Bastille, the Declaration of the Rights of Man, and the Reign of Terror.'
+                }
+            ]
+        };
+
+        // Guest Studio tabs & sample chips
+        let activeGuestTab = 'quiz';
+        function renderGuestChips(tabKey) {
+            const list = TAB_SAMPLES[tabKey] || TAB_SAMPLES.quiz;
+            const buttons = document.querySelectorAll('#guest-sample-chips button[data-sample-idx]');
+            buttons.forEach((btn, idx) => {
+                const item = list[idx];
+                if (item) {
+                    btn.textContent = item.label;
+                    btn.classList.remove('hidden');
+                } else {
+                    btn.classList.add('hidden');
                 }
             });
         }
 
-        function selectHeroQuizOption(btn, isCorrect) {
-            const container = document.getElementById('hero-quiz-options');
-            const badge = document.getElementById('hero-quiz-badge');
-            if (!container) return;
-            container.querySelectorAll('.quiz-option-label').forEach(opt => {
-                opt.classList.remove('is-selected');
-                const oldCheck = opt.querySelector('.hero-quiz-check');
-                if (oldCheck) oldCheck.remove();
-            });
-            btn.classList.add('is-selected');
-            const icon = document.createElement('i');
-            icon.className = isCorrect
-                ? 'hero-quiz-check fas fa-check text-[11px]'
-                : 'hero-quiz-check fas fa-xmark text-[11px]';
-            icon.style.color = isCorrect ? 'var(--olive)' : 'var(--coral)';
-            btn.appendChild(icon);
-            if (badge) {
-                badge.textContent = isCorrect ? 'Correct! Generates ATP' : 'Try B for ATP';
-                badge.style.color = isCorrect ? 'var(--olive)' : 'var(--coral)';
-            }
-        }
-
-        function flipHeroCard() {
-            heroCardFlipped = !heroCardFlipped;
-            const sideEl = document.getElementById('hero-card-side');
-            const textEl = document.getElementById('hero-card-text');
-            const hintEl = document.getElementById('hero-card-hint');
-            if (!sideEl || !textEl || !hintEl) return;
-            if (heroCardFlipped) {
-                sideEl.textContent = 'Back \u00b7 Answer';
-                sideEl.classList.add('accent');
-                textEl.textContent = 'The folds greatly increase surface area for ATP synthase and electron transport enzymes.';
-                hintEl.textContent = 'Flip back to prompt';
-            } else {
-                sideEl.textContent = 'Front \u00b7 Prompt';
-                sideEl.classList.remove('accent');
-                textEl.textContent = 'Why do inner mitochondrial membranes have folds (cristae)?';
-                hintEl.textContent = 'Flip to reveal answer';
-            }
-        }
-
-        // Guest Studio tabs & sample chips
-        let activeGuestTab = 'quiz';
         function switchGuestTab(tabKey) {
             activeGuestTab = tabKey;
             const tabs = ['quiz', 'flashcards', 'explain', 'summary'];
@@ -915,24 +519,18 @@
                 if (form) form.classList.toggle('hidden', t !== tabKey);
                 if (btn) btn.classList.toggle('is-active', t === tabKey);
             });
+            renderGuestChips(tabKey);
         }
 
-        function jumpToGuestTab(tabKey) {
-            switchGuestTab(tabKey);
-        }
+        function fillGuestSampleByIndex(idx) {
+            const list = TAB_SAMPLES[activeGuestTab] || TAB_SAMPLES.quiz;
+            const item = list[idx];
+            if (!item) return;
 
-        const SAMPLE_SUMMARIES = {
-            'Photosynthesis': 'Photosynthesis converts light energy into chemical energy inside chloroplasts. During the light-dependent reactions, chlorophyll absorbs photons to split water and generate ATP and NADPH, which then power the Calvin cycle to fix carbon dioxide into glucose.',
-            'TCP vs UDP': 'TCP is a connection-oriented transport protocol that guarantees ordered, reliable packet delivery using three-way handshakes, acknowledgments, and retransmissions. UDP is connectionless and sends datagrams without delivery guarantees, trading reliability for lower latency in streaming, DNS, and gaming.',
-            'Supply and Demand': 'The law of demand states that higher prices generally reduce the quantity demanded, while the law of supply states that higher prices encourage producers to offer more goods. Market equilibrium occurs where the supply and demand curves intersect, setting a stable market-clearing price.',
-            'French Revolution': 'Beginning in 1789 amid fiscal crisis and social inequality under the Three Estates, the French Revolution dismantled the absolute monarchy and feudal privileges. Key milestones included the storming of the Bastille, the Declaration of the Rights of Man, the Reign of Terror, and the eventual rise of Napoleon.'
-        };
-
-        function fillGuestSample(topic) {
             if (activeGuestTab === 'summary') {
                 const area = document.getElementById('summary_text');
                 if (area) {
-                    area.value = SAMPLE_SUMMARIES[topic] || topic;
+                    area.value = item.value;
                     area.focus();
                 }
                 return;
@@ -944,10 +542,12 @@
             }[activeGuestTab] || 'quiz_topic';
             const input = document.getElementById(inputId);
             if (input) {
-                input.value = topic;
+                input.value = item.value;
                 input.focus();
             }
         }
+
+        renderGuestChips(activeGuestTab);
 
         const guestForms = document.querySelectorAll('#quick-try form');
         function resetGuestSubmitButtons() {
@@ -981,34 +581,6 @@
         });
 
         window.addEventListener('pageshow', resetGuestSubmitButtons);
-
-        const howItWorksSection = document.getElementById('how-it-works');
-        const prefersReducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (howItWorksSection && !prefersReducedMotion && 'IntersectionObserver' in window) {
-            const steps = Array.from(howItWorksSection.querySelectorAll('.how-step'));
-            const revealSteps = () => {
-                steps.forEach((step, idx) => {
-                    step.classList.remove('step-pending');
-                    step.style.animationDelay = `${idx * 150}ms`;
-                    step.classList.add('animate-enter');
-                });
-            };
-
-            const rect = howItWorksSection.getBoundingClientRect();
-            const alreadyVisible = rect.top < window.innerHeight && rect.bottom > 0;
-            if (alreadyVisible) {
-                revealSteps();
-            } else {
-                steps.forEach(step => step.classList.add('step-pending'));
-                const observer = new IntersectionObserver((entries, obs) => {
-                    if (entries.some(entry => entry.isIntersecting)) {
-                        revealSteps();
-                        obs.disconnect();
-                    }
-                }, { threshold: 0.15 });
-                observer.observe(howItWorksSection);
-            }
-        }
     </script>
 </body>
 

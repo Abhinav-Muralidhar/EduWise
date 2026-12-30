@@ -47,8 +47,8 @@
                             <i class="fas fa-envelope"></i>
                         </span>
                         <input type="email" id="signup-email" name="email" required maxlength="100" autocomplete="email"
-                            autocapitalize="none" autocorrect="off" spellcheck="false"
-                            class="studio-input pl-10" placeholder="you@university.edu">
+                            autocapitalize="none" autocorrect="off" spellcheck="false" class="studio-input pl-10"
+                            placeholder="you@university.edu">
                     </div>
                 </div>
 
@@ -61,7 +61,7 @@
                             <i class="fas fa-lock"></i>
                         </span>
                         <input type="password" id="signup-password" name="password" required minlength="8"
-                            maxlength="100" autocomplete="new-password" class="studio-input pl-10 pr-11"
+                            maxlength="128" autocomplete="new-password" class="studio-input pl-10 pr-11"
                             placeholder="Min 8 characters">
                         <button type="button" id="toggle-signup-password" tabindex="-1"
                             class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-xs transition-colors hover:opacity-100"
@@ -92,7 +92,7 @@
                             style="color: var(--text-muted);">
                             <i class="fas fa-shield-alt"></i>
                         </span>
-                        <input type="password" id="signup-confirm" name="confirm_password" required maxlength="100"
+                        <input type="password" id="signup-confirm" name="confirm_password" required maxlength="128"
                             autocomplete="new-password" class="studio-input pl-10 pr-11"
                             placeholder="Re-enter password">
                         <button type="button" id="toggle-confirm-password" tabindex="-1"
@@ -110,8 +110,10 @@
                         style="accent-color: var(--accent);">
                     <label for="terms" class="text-xs leading-tight cursor-pointer select-none"
                         style="color: var(--text-secondary);">
-                        I agree to EduWise's <a href="{{ url_for('dashboard.terms') }}" target="_blank" rel="noopener noreferrer" class="hover:underline font-bold"
-                            style="color: var(--accent);">Terms</a> and <a href="{{ url_for('dashboard.privacy') }}" target="_blank" rel="noopener noreferrer" class="hover:underline font-bold"
+                        I agree to EduWise's <a href="{{ url_for('dashboard.terms') }}" target="_blank"
+                            rel="noopener noreferrer" class="hover:underline font-bold"
+                            style="color: var(--accent);">Terms</a> and <a href="{{ url_for('dashboard.privacy') }}"
+                            target="_blank" rel="noopener noreferrer" class="hover:underline font-bold"
                             style="color: var(--accent);">Privacy Notice</a>
                     </label>
                 </div>

@@ -14,8 +14,8 @@
     }
 
     .r-icon-quiz {
-        background: var(--sage-surface);
-        color: var(--sage);
+        background: var(--olive-surface);
+        color: var(--olive);
     }
 
     .r-icon-flashcard {
@@ -24,8 +24,8 @@
     }
 
     .r-icon-default {
-        background: var(--amber-surface);
-        color: var(--amber);
+        background: var(--ochre-surface);
+        color: var(--ochre);
     }
 
     .btn-fav {
@@ -33,7 +33,7 @@
     }
 
     .btn-fav.active {
-        color: var(--amber);
+        color: var(--ochre);
     }
 
     .btn-fav.inactive {
@@ -135,7 +135,7 @@
     <div class="studio-card p-8 text-center max-w-sm w-full mx-4 shadow-float animate-enter">
         <div class="w-12 h-12 rounded-2xl flex items-center justify-center mx-auto mb-4"
             style="background: var(--accent-surface); color: var(--accent);">
-            <i class="fas fa-sparkles text-xl animate-pulse"></i>
+            <i class="fas fa-wand-magic-sparkles text-xl animate-pulse"></i>
         </div>
         <h3 class="text-[17px] font-semibold mb-1" style="color: var(--text-primary);" id="loadingTitle">Generating
             Materials</h3>
@@ -674,7 +674,7 @@
             <div>
                 <label class="label-caps block mb-1.5 flex items-center justify-between">
                     <span>Knowledge Source</span>
-                    <span style="color: var(--accent); font-size: 10px;"><i class="fas fa-sparkles mr-1"></i>RAG
+                    <span style="color: var(--accent); font-size: 10px;"><i class="fas fa-wand-magic-sparkles mr-1"></i>RAG
                         Grounded</span>
                 </label>
                 <select name="knowledge_source_id" class="studio-select">
@@ -837,7 +837,7 @@
             <div>
                 <label class="label-caps block mb-1.5 flex items-center justify-between">
                     <span>Knowledge Source</span>
-                    <span style="color: var(--coral); font-size: 10px;"><i class="fas fa-sparkles mr-1"></i>RAG
+                    <span style="color: var(--coral); font-size: 10px;"><i class="fas fa-wand-magic-sparkles mr-1"></i>RAG
                         Grounded</span>
                 </label>
                 <select name="knowledge_source_id" class="studio-select">
@@ -958,7 +958,7 @@
     <div id="explainFormTemplate">
         <div class="flex items-center gap-3 mb-6">
             <div class="w-9 h-9 rounded-lg flex items-center justify-center"
-                style="background: var(--amber-surface); color: var(--amber);">
+                style="background: var(--ochre-surface); color: var(--ochre);">
                 <i class="fas fa-brain"></i>
             </div>
             <div>
@@ -978,7 +978,7 @@
             <div>
                 <label class="label-caps block mb-1.5 flex items-center justify-between">
                     <span>Knowledge Source</span>
-                    <span style="color: var(--amber); font-size: 10px;"><i class="fas fa-sparkles mr-1"></i>RAG
+                    <span style="color: var(--ochre); font-size: 10px;"><i class="fas fa-wand-magic-sparkles mr-1"></i>RAG
                         Grounded</span>
                 </label>
                 <select name="knowledge_source_id" class="studio-select">
@@ -1003,7 +1003,7 @@
     <div id="quizFormTemplate">
         <div class="flex items-center gap-3 mb-6">
             <div class="w-9 h-9 rounded-lg flex items-center justify-center"
-                style="background: var(--sage-surface); color: var(--sage);">
+                style="background: var(--olive-surface); color: var(--olive);">
                 <i class="fas fa-puzzle-piece"></i>
             </div>
             <div>
@@ -1025,7 +1025,7 @@
             <div>
                 <label class="label-caps block mb-1.5 flex items-center justify-between">
                     <span>Knowledge Source</span>
-                    <span style="color: var(--sage); font-size: 10px;"><i class="fas fa-sparkles mr-1"></i>RAG
+                    <span style="color: var(--olive); font-size: 10px;"><i class="fas fa-wand-magic-sparkles mr-1"></i>RAG
                         Grounded</span>
                 </label>
                 <select name="knowledge_source_id" class="studio-select">
@@ -1071,7 +1071,7 @@
             <div>
                 <label class="label-caps block mb-1.5 flex items-center justify-between">
                     <span>Knowledge Source</span>
-                    <span style="color: var(--accent); font-size: 10px;"><i class="fas fa-sparkles mr-1"></i>RAG Grounded</span>
+                    <span style="color: var(--accent); font-size: 10px;"><i class="fas fa-wand-magic-sparkles mr-1"></i>RAG Grounded</span>
                 </label>
                 <select name="knowledge_source_id" class="studio-select">
                     <option value="">None (General AI Knowledge)</option>
@@ -1116,7 +1116,7 @@
             <div>
                 <label class="label-caps block mb-1.5 flex items-center justify-between">
                     <span>Knowledge Source</span>
-                    <span style="color: var(--accent); font-size: 10px;"><i class="fas fa-sparkles mr-1"></i>RAG Grounded</span>
+                    <span style="color: var(--accent); font-size: 10px;"><i class="fas fa-wand-magic-sparkles mr-1"></i>RAG Grounded</span>
                 </label>
                 <select name="knowledge_source_id" class="studio-select">
                     <option value="">None (Direct text input above)</option>
@@ -1185,7 +1185,7 @@
         }
 
         feedback.textContent = message;
-        feedback.style.color = isError ? 'var(--coral)' : 'var(--sage)';
+        feedback.style.color = isError ? 'var(--coral)' : 'var(--olive)';
         feedback.classList.remove('hidden');
     }
 
