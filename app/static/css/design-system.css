@@ -746,6 +746,39 @@ body {
     transform: translate(-1px, -1px);
 }
 
+.resource-row.menu-open {
+    position: relative;
+    z-index: 40;
+    transform: none;
+    border-color: var(--border-ink);
+}
+
+.resource-more-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    width: 196px;
+    background: var(--surface-card);
+    border: 1.5px solid var(--border-ink);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-tactile-lg);
+    padding: 6px;
+    z-index: 50;
+    display: none;
+    transform-origin: top right;
+    animation: menuScale 0.15s var(--ease-tactile) forwards;
+}
+
+.resource-more-menu.open-up {
+    top: auto;
+    bottom: calc(100% + 6px);
+    transform-origin: bottom right;
+}
+
+.resource-more-menu.show {
+    display: block;
+}
+
 .resource-icon {
     width: 36px;
     height: 36px;

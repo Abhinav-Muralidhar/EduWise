@@ -358,7 +358,7 @@
             </div>
 
             <!-- Resource list -->
-            <div class="space-y-2">
+            <div class="space-y-2" id="resourceHistoryList">
                 {% if resources %}
                 {% for resource in resources %}
                 <div class="resource-row group" data-topic="{{ resource.topic|lower|escape }}"
@@ -393,31 +393,32 @@
                             {{ resource.topic }}
                         </h3>
                         {% endif %}
-                        <p class="text-[11.5px] text-text-muted flex items-center gap-2 mt-0.5">
-                            <span class="font-medium text-text-secondary">
+                        <p class="text-[11.5px] text-text-muted flex items-center gap-1.5 sm:gap-2 mt-0.5 min-w-0">
+                            <span class="font-medium text-text-secondary truncate">
                                 {% if resource.resource_type == 'pptx' %}Presentation
                                 {% elif resource.resource_type == 'pdf' %}Study Notes
                                 {% elif resource.resource_type == 'quiz' %}Quiz
                                 {% elif resource.resource_type == 'flashcard' %}Flashcards
                                 {% else %}{{ resource.resource_type|capitalize }}{% endif %}
                             </span>
-                            <span class="text-text-ghost opacity-60">&middot;</span>
-                            <span class="inline-flex items-center gap-1.5 text-text-muted" title="{{ resource.created_at.strftime('%I:%M %p') }}">
-                                <i class="far fa-clock text-[10px] opacity-60"></i>
+                            <span class="text-text-ghost opacity-60 flex-shrink-0">&middot;</span>
+                            <span class="inline-flex items-center gap-1.5 text-text-muted flex-shrink-0" title="{{ resource.created_at.strftime('%I:%M %p') }}">
+                                <i class="far fa-clock text-[10px] opacity-60 hidden sm:inline"></i>
                                 <span>{{ resource.created_at.strftime('%b %d, %Y') }}</span>
                             </span>
+                            <i class="fas fa-star text-[9px] text-amber-500 sm:hidden flex-shrink-0 js-mobile-fav-badge {{ '' if resource.is_favorite else 'hidden' }}" title="Favorited"></i>
                         </p>
                     </div>
 
-                    <!-- Actions -->
+                    <!-- Desktop Actions -->
                     <div
-                        class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity duration-150">
+                        class="hidden sm:flex items-center gap-2 flex-shrink-0 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150">
                         {% set fav_status = 'active' if resource.is_favorite else 'inactive' %}
-                        <button onclick="toggleFavorite(event, this.dataset.id)" data-id="{{ resource.id }}"
+                        <button type="button" onclick="toggleFavorite(event, this.dataset.id)" data-id="{{ resource.id }}"
                             class="w-7 h-7 rounded-md flex items-center justify-center transition-colors btn-fav {{ fav_status }}"
                             title="Favorite">
                             <i id="fav-icon-{{ resource.id }}"
-                                class="{{ 'fas' if resource.is_favorite else 'far' }} fa-star text-[11px]"></i>
+                                class="{{ 'fas' if resource.is_favorite else 'far' }} fa-star text-[11px] js-fav-icon"></i>
                         </button>
 
                         {% if resource.resource_type in ['quiz', 'flashcard'] %}
@@ -433,7 +434,7 @@
                             <i class="fas fa-book-open text-[10px] mr-1"></i> Open
                         </a>
                         {% elif resource.resource_type in ['pptx', 'pdf'] %}
-                        <button data-id="{{ resource.id }}" data-type="{{ resource.resource_type }}" data-topic="{{ resource.topic }}" onclick="openResourcePreviewFromBtn(this)" 
+                        <button type="button" data-id="{{ resource.id }}" data-type="{{ resource.resource_type }}" data-topic="{{ resource.topic }}" onclick="openResourcePreviewFromBtn(this)" 
                             title="Preview {{ 'Slides' if resource.resource_type == 'pptx' else 'Notes' }}"
                             class="w-7 h-7 rounded-md flex items-center justify-center transition-colors hover:bg-accent/10 hover:text-accent text-text-ghost">
                             <i class="fas fa-eye text-[10px]"></i>
@@ -444,10 +445,60 @@
                         </a>
                         {% endif %}
 
-                        <button onclick="deleteResource(event, this.dataset.id)" data-id="{{ resource.id }}" title="Delete"
+                        <button type="button" onclick="deleteResource(event, this.dataset.id)" data-id="{{ resource.id }}" title="Delete"
                             class="w-7 h-7 rounded-md flex items-center justify-center transition-colors hover:bg-coral/10 hover:text-coral text-text-ghost">
                             <i class="fas fa-trash-alt text-[10px]"></i>
                         </button>
+                    </div>
+
+                    <!-- Mobile Actions (3-dot menu) -->
+                    <div class="relative sm:hidden flex-shrink-0">
+                        <button type="button" onclick="toggleResourceMenu(event, this)" data-id="{{ resource.id }}"
+                            aria-haspopup="true" aria-expanded="false" title="Actions"
+                            aria-label="Actions for {{ resource.topic }}"
+                            class="w-8 h-8 rounded-md flex items-center justify-center transition-colors text-text-muted hover:text-text-primary hover:bg-[var(--surface-raised)]">
+                            <i class="fas fa-ellipsis-vertical text-xs"></i>
+                        </button>
+                        <div class="resource-more-menu" role="menu">
+                            {% if resource.resource_type == 'quiz' %}
+                            <a href="{{ url_for('dashboard.view_resource', resource_id=resource.id) }}" class="dropdown-item" role="menuitem">
+                                <i class="fas fa-play text-[11px] w-4" style="color: var(--accent);"></i>
+                                <span>Take Quiz</span>
+                            </a>
+                            {% elif resource.resource_type == 'flashcard' %}
+                            <a href="{{ url_for('dashboard.view_resource', resource_id=resource.id) }}" class="dropdown-item" role="menuitem">
+                                <i class="fas fa-eye text-[11px] w-4" style="color: var(--accent);"></i>
+                                <span>Study Flashcards</span>
+                            </a>
+                            {% elif resource.resource_type == 'explanation' %}
+                            <a href="{{ url_for('dashboard.view_resource', resource_id=resource.id) }}" class="dropdown-item" role="menuitem">
+                                <i class="fas fa-book-open text-[11px] w-4" style="color: var(--accent);"></i>
+                                <span>Open</span>
+                            </a>
+                            {% elif resource.resource_type in ['pptx', 'pdf'] %}
+                            <button type="button" data-id="{{ resource.id }}" data-type="{{ resource.resource_type }}" data-topic="{{ resource.topic }}"
+                                onclick="closeResourceMenus(); openResourcePreviewFromBtn(this)" class="dropdown-item" role="menuitem">
+                                <i class="fas fa-eye text-[11px] w-4" style="color: var(--accent);"></i>
+                                <span>Preview {{ 'Slides' if resource.resource_type == 'pptx' else 'Notes' }}</span>
+                            </button>
+                            <a href="{{ url_for('dashboard.download', resource_id=resource.id) }}" onclick="closeResourceMenus()" class="dropdown-item" role="menuitem">
+                                <i class="fas fa-download text-[11px] w-4" style="color: var(--accent);"></i>
+                                <span>Download {{ 'PPTX' if resource.resource_type == 'pptx' else 'PDF' }}</span>
+                            </a>
+                            {% endif %}
+                            <button type="button" onclick="toggleFavorite(event, this.dataset.id); closeResourceMenus();" data-id="{{ resource.id }}"
+                                class="dropdown-item" role="menuitem">
+                                <i class="{{ 'fas' if resource.is_favorite else 'far' }} fa-star text-[11px] w-4 js-fav-icon"
+                                    style="{{ 'color: #EAB308;' if resource.is_favorite else 'color: var(--text-muted);' }}"></i>
+                                <span class="js-fav-label">{{ 'Remove Favorite' if resource.is_favorite else 'Favorite' }}</span>
+                            </button>
+                            <div class="dropdown-divider"></div>
+                            <button type="button" onclick="closeResourceMenus(); deleteResource(event, this.dataset.id);" data-id="{{ resource.id }}"
+                                class="dropdown-item !text-[#DC3545] hover:!bg-[#FDECEC] dark:hover:!bg-red-950/30" role="menuitem">
+                                <i class="fas fa-trash-alt text-[11px] w-4"></i>
+                                <span>Delete</span>
+                            </button>
+                        </div>
                     </div>
                 </div>
                 {% endfor %}
@@ -1346,7 +1397,7 @@
         const emptyState = document.getElementById('emptyState');
         if (emptyState) emptyState.style.display = 'none';
 
-        const historyContainer = document.querySelector('.space-y-2');
+        const historyContainer = document.getElementById('resourceHistoryList') || document.querySelector('.space-y-2');
         if (!historyContainer) return;
         if (document.querySelector(`.resource-row button[data-id="${resourceId}"]`)) return;
 
@@ -1354,6 +1405,8 @@
         let faIcon = 'fa-brain';
         if (data.type === 'pptx') { iconClass = 'r-icon-pptx'; faIcon = 'fa-file-powerpoint'; }
         else if (data.type === 'pdf') { iconClass = 'r-icon-pdf'; faIcon = 'fa-file-pdf'; }
+        else if (data.type === 'quiz') { iconClass = 'r-icon-quiz'; faIcon = 'fa-puzzle-piece'; }
+        else if (data.type === 'flashcard') { iconClass = 'r-icon-flashcard'; faIcon = 'fa-layer-group'; }
 
         const safeTopic = escapeHtml(data.topic || '');
         const safeType = escapeHtml(data.type || '');
@@ -1367,6 +1420,67 @@
                     : (data.type === 'flashcard'
                         ? 'Flashcards'
                         : escapeHtml((data.type || '').toUpperCase()))));
+        const isDoc = ['pptx', 'pdf'].includes(data.type);
+        const isViewable = ['quiz', 'flashcard', 'explanation'].includes(data.type);
+        const viewUrl = "{{ url_for('dashboard.view_resource', resource_id=0) }}".replace(/0$/, String(resourceId));
+
+        let desktopOpenHtml = '';
+        let mobileOpenHtml = '';
+        if (data.type === 'quiz') {
+            desktopOpenHtml = `
+                <a href="${viewUrl}" title="Take Quiz"
+                    class="w-7 h-7 rounded-md flex items-center justify-center transition-colors hover:bg-accent/10 hover:text-accent text-text-ghost">
+                    <i class="fas fa-play text-[10px]"></i>
+                </a>`;
+            mobileOpenHtml = `
+                <a href="${viewUrl}" class="dropdown-item" role="menuitem">
+                    <i class="fas fa-play text-[11px] w-4" style="color: var(--accent);"></i>
+                    <span>Take Quiz</span>
+                </a>`;
+        } else if (data.type === 'flashcard') {
+            desktopOpenHtml = `
+                <a href="${viewUrl}" title="Study Flashcards"
+                    class="w-7 h-7 rounded-md flex items-center justify-center transition-colors hover:bg-accent/10 hover:text-accent text-text-ghost">
+                    <i class="fas fa-eye text-[10px]"></i>
+                </a>`;
+            mobileOpenHtml = `
+                <a href="${viewUrl}" class="dropdown-item" role="menuitem">
+                    <i class="fas fa-eye text-[11px] w-4" style="color: var(--accent);"></i>
+                    <span>Study Flashcards</span>
+                </a>`;
+        } else if (data.type === 'explanation') {
+            desktopOpenHtml = `
+                <a href="${viewUrl}" title="Open"
+                    class="btn-soft text-[12px] py-1.5 px-3">
+                    <i class="fas fa-book-open text-[10px] mr-1"></i> Open
+                </a>`;
+            mobileOpenHtml = `
+                <a href="${viewUrl}" class="dropdown-item" role="menuitem">
+                    <i class="fas fa-book-open text-[11px] w-4" style="color: var(--accent);"></i>
+                    <span>Open</span>
+                </a>`;
+        } else if (isDoc) {
+            desktopOpenHtml = `
+                <button type="button" data-id="${resourceId}" data-type="${safeType}" data-topic="${safeTopic}" onclick="openResourcePreviewFromBtn(this)"
+                    title="Preview ${data.type === 'pptx' ? 'Slides' : 'Notes'}"
+                    class="w-7 h-7 rounded-md flex items-center justify-center transition-colors hover:bg-accent/10 hover:text-accent text-text-ghost">
+                    <i class="fas fa-eye text-[10px]"></i>
+                </button>
+                <a href="/download/${resourceId}" title="Download"
+                    class="w-7 h-7 rounded-md flex items-center justify-center transition-colors hover:bg-accent/10 hover:text-accent text-text-ghost">
+                    <i class="fas fa-download text-[10px]"></i>
+                </a>`;
+            mobileOpenHtml = `
+                <button type="button" data-id="${resourceId}" data-type="${safeType}" data-topic="${safeTopic}"
+                    onclick="closeResourceMenus(); openResourcePreviewFromBtn(this)" class="dropdown-item" role="menuitem">
+                    <i class="fas fa-eye text-[11px] w-4" style="color: var(--accent);"></i>
+                    <span>Preview ${data.type === 'pptx' ? 'Slides' : 'Notes'}</span>
+                </button>
+                <a href="/download/${resourceId}" onclick="closeResourceMenus()" class="dropdown-item" role="menuitem">
+                    <i class="fas fa-download text-[11px] w-4" style="color: var(--accent);"></i>
+                    <span>Download ${data.type === 'pptx' ? 'PPTX' : 'PDF'}</span>
+                </a>`;
+        }
 
         const row = document.createElement('div');
         row.className = 'resource-row group';
@@ -1379,43 +1493,61 @@
                 <i class="fas ${faIcon}"></i>
             </div>
             <div class="flex-1 min-w-0">
-                ${['pptx', 'pdf'].includes(data.type) ? `
+                ${isViewable ? `
+                    <a href="${viewUrl}" class="group/title block">
+                        <h3 class="text-[14px] font-semibold truncate group-hover/title:text-accent transition-colors" style="color: var(--text-primary);">${safeTopic}</h3>
+                    </a>
+                ` : (isDoc ? `
                     <button type="button" data-id="${resourceId}" data-type="${safeType}" data-topic="${safeTopic}" onclick="openResourcePreviewFromBtn(this)" class="group/title block text-left w-full">
                         <h3 class="text-[14px] font-semibold truncate group-hover/title:text-accent transition-colors cursor-pointer" style="color: var(--text-primary);">${safeTopic}</h3>
                     </button>
                 ` : `
                     <h3 class="text-[14px] font-semibold truncate" style="color: var(--text-primary);">${safeTopic}</h3>
-                `}
-                <p class="text-[11.5px] text-text-muted flex items-center gap-2 mt-0.5">
-                    <span class="font-medium text-text-secondary">
+                `)}
+                <p class="text-[11.5px] text-text-muted flex items-center gap-1.5 sm:gap-2 mt-0.5 min-w-0">
+                    <span class="font-medium text-text-secondary truncate">
                         ${safeTypeLabel}
                     </span>
-                    <span class="text-text-ghost opacity-60">&middot;</span>
-                    <span class="inline-flex items-center gap-1.5 text-text-muted">
-                        <i class="far fa-clock text-[10px] opacity-60"></i>
+                    <span class="text-text-ghost opacity-60 flex-shrink-0">&middot;</span>
+                    <span class="inline-flex items-center gap-1.5 text-text-muted flex-shrink-0">
+                        <i class="far fa-clock text-[10px] opacity-60 hidden sm:inline"></i>
                         <span>${safeDate}</span>
                     </span>
+                    <i class="fas fa-star text-[9px] text-amber-500 sm:hidden flex-shrink-0 js-mobile-fav-badge hidden" title="Favorited"></i>
                 </p>
             </div>
-            <div class="flex items-center gap-1.5 sm:gap-2 flex-shrink-0 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity duration-150">
-                <button onclick="toggleFavorite(event, ${resourceId})" data-id="${resourceId}"
-                        class="w-7 h-7 rounded-md flex items-center justify-center transition-colors btn-fav inactive">
-                    <i id="fav-icon-${resourceId}" class="far fa-star text-[11px]"></i>
+            <div class="hidden sm:flex items-center gap-2 flex-shrink-0 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150">
+                <button type="button" onclick="toggleFavorite(event, ${resourceId})" data-id="${resourceId}"
+                        class="w-7 h-7 rounded-md flex items-center justify-center transition-colors btn-fav inactive" title="Favorite">
+                    <i id="fav-icon-${resourceId}" class="far fa-star text-[11px] js-fav-icon"></i>
                 </button>
-                ${['pptx', 'pdf'].includes(data.type) ? `
-                    <button data-id="${resourceId}" data-type="${safeType}" data-topic="${safeTopic}" onclick="openResourcePreviewFromBtn(this)"
-                        title="Preview"
-                        class="w-7 h-7 rounded-md flex items-center justify-center transition-colors hover:bg-accent/10 hover:text-accent text-text-ghost">
-                        <i class="fas fa-eye text-[10px]"></i>
-                    </button>
-                    <a href="/download/${resourceId}" class="btn-soft text-[12px] py-1.5 px-3">
-                        <i class="fas fa-download text-[10px] mr-1"></i> Download
-                    </a>
-                ` : ''}
-                <button onclick="deleteResource(event, ${resourceId})" data-id="${resourceId}"
-                        class="w-7 h-7 rounded-md flex items-center justify-center transition-colors hover:bg-coral/10 hover:text-coral text-text-ghost">
+                ${desktopOpenHtml}
+                <button type="button" onclick="deleteResource(event, ${resourceId})" data-id="${resourceId}"
+                        class="w-7 h-7 rounded-md flex items-center justify-center transition-colors hover:bg-coral/10 hover:text-coral text-text-ghost" title="Delete">
                     <i class="fas fa-trash-alt text-[10px]"></i>
                 </button>
+            </div>
+            <div class="relative sm:hidden flex-shrink-0">
+                <button type="button" onclick="toggleResourceMenu(event, this)" data-id="${resourceId}"
+                    aria-haspopup="true" aria-expanded="false" title="Actions"
+                    aria-label="Actions for ${safeTopic}"
+                    class="w-8 h-8 rounded-md flex items-center justify-center transition-colors text-text-muted hover:text-text-primary hover:bg-[var(--surface-raised)]">
+                    <i class="fas fa-ellipsis-vertical text-xs"></i>
+                </button>
+                <div class="resource-more-menu" role="menu">
+                    ${mobileOpenHtml}
+                    <button type="button" onclick="toggleFavorite(event, ${resourceId}); closeResourceMenus();" data-id="${resourceId}"
+                        class="dropdown-item" role="menuitem">
+                        <i class="far fa-star text-[11px] w-4 js-fav-icon" style="color: var(--text-muted);"></i>
+                        <span class="js-fav-label">Favorite</span>
+                    </button>
+                    <div class="dropdown-divider"></div>
+                    <button type="button" onclick="closeResourceMenus(); deleteResource(event, ${resourceId});" data-id="${resourceId}"
+                        class="dropdown-item !text-[#DC3545] hover:!bg-[#FDECEC] dark:hover:!bg-red-950/30" role="menuitem">
+                        <i class="fas fa-trash-alt text-[11px] w-4"></i>
+                        <span>Delete</span>
+                    </button>
+                </div>
             </div>
         `;
 
@@ -1430,9 +1562,52 @@
         if (typeof filterResources === 'function') filterResources();
     }
 
+    function closeResourceMenus(exceptMenu = null) {
+        document.querySelectorAll('.resource-more-menu.show').forEach(menu => {
+            if (exceptMenu && menu === exceptMenu) return;
+            menu.classList.remove('show', 'open-up');
+            const row = menu.closest('.resource-row');
+            if (row) row.classList.remove('menu-open');
+            const btn = menu.parentElement ? menu.parentElement.querySelector('button[aria-haspopup]') : null;
+            if (btn) btn.setAttribute('aria-expanded', 'false');
+        });
+    }
+
+    function toggleResourceMenu(event, btn) {
+        event.preventDefault();
+        event.stopPropagation();
+        const menu = btn ? btn.nextElementSibling : null;
+        if (!menu || !menu.classList.contains('resource-more-menu')) return;
+
+        const isOpen = menu.classList.contains('show');
+        closeResourceMenus(isOpen ? null : menu);
+
+        if (!isOpen) {
+            menu.classList.add('show');
+            btn.setAttribute('aria-expanded', 'true');
+            const row = btn.closest('.resource-row');
+            if (row) row.classList.add('menu-open');
+            const rect = menu.getBoundingClientRect();
+            if (rect.bottom > window.innerHeight - 16) {
+                menu.classList.add('open-up');
+            }
+        }
+    }
+
+    document.addEventListener('click', function (e) {
+        if (!e.target.closest('.resource-more-menu')) {
+            closeResourceMenus();
+        }
+    });
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') closeResourceMenus();
+    });
+
     function toggleFavorite(event, resourceId) {
         event.preventDefault();
         event.stopPropagation();
+        const triggerBtn = event.currentTarget;
         fetch(`/toggle_favorite/${resourceId}`, {
             method: 'POST',
             headers: {
@@ -1444,17 +1619,28 @@
             .then(data => {
                 if (data.success) {
                     const icon = document.getElementById(`fav-icon-${resourceId}`);
-                    const btn = icon.parentElement;
-                    const row = btn.closest('.resource-row');
+                    const btn = (triggerBtn && triggerBtn.closest('.resource-row')) ? triggerBtn : (icon ? icon.parentElement : null);
+                    const row = btn ? btn.closest('.resource-row') : null;
 
-                    if (data.is_favorite) {
-                        icon.classList.replace('far', 'fas');
-                        btn.classList.replace('inactive', 'active');
-                        if (row) row.setAttribute('data-isfav', 'true');
-                    } else {
-                        icon.classList.replace('fas', 'far');
-                        btn.classList.replace('active', 'inactive');
-                        if (row) row.setAttribute('data-isfav', 'false');
+                    if (row) {
+                        row.setAttribute('data-isfav', data.is_favorite ? 'true' : 'false');
+                        row.querySelectorAll('.btn-fav').forEach(b => {
+                            b.classList.toggle('active', Boolean(data.is_favorite));
+                            b.classList.toggle('inactive', !data.is_favorite);
+                        });
+                        row.querySelectorAll('.js-fav-icon').forEach(ic => {
+                            ic.classList.toggle('fas', Boolean(data.is_favorite));
+                            ic.classList.toggle('far', !data.is_favorite);
+                            if (!ic.closest('.btn-fav')) {
+                                ic.style.color = data.is_favorite ? '#EAB308' : 'var(--text-muted)';
+                            }
+                        });
+                        row.querySelectorAll('.js-fav-label').forEach(lbl => {
+                            lbl.textContent = data.is_favorite ? 'Remove Favorite' : 'Favorite';
+                        });
+                        row.querySelectorAll('.js-mobile-fav-badge').forEach(badge => {
+                            badge.classList.toggle('hidden', !data.is_favorite);
+                        });
                     }
 
                     // If we are currently filtering by favorites, re-run filter
@@ -1472,6 +1658,7 @@
 
         if (!confirm('Are you sure you want to delete this resource?')) return;
 
+        const triggerBtn = event.currentTarget;
         fetch(`/delete_resource/${resourceId}`, {
             method: 'POST',
             headers: {
@@ -1482,8 +1669,8 @@
             .then(response => response.json())
             .then(data => {
                 if (data.success) {
-                    const btn = document.querySelector(`.resource-row button[data-id="${resourceId}"][onclick*="deleteResource"]`);
-                    const row = btn ? btn.closest('.resource-row') : null;
+                    const fallbackBtn = document.querySelector(`.resource-row button[data-id="${resourceId}"][onclick*="deleteResource"]`);
+                    const row = (triggerBtn && triggerBtn.closest('.resource-row')) || (fallbackBtn ? fallbackBtn.closest('.resource-row') : null);
                     if (row) {
                         row.style.opacity = '0';
                         row.style.transform = 'translateX(10px)';
@@ -1492,7 +1679,7 @@
                             if (typeof updateFilterCounts === 'function') updateFilterCounts();
                             if (typeof filterResources === 'function') filterResources();
                             // Check if history is empty now
-                            const container = document.querySelector('.space-y-2');
+                            const container = document.getElementById('resourceHistoryList') || document.querySelector('.space-y-2');
                             if (container && container.querySelectorAll('.resource-row').length === 0) {
                                 location.reload(); // Quick way to show empty state
                             }
@@ -2246,6 +2433,7 @@
     }
 
     function filterResources(resetPage = true) {
+        if (typeof closeResourceMenus === 'function') closeResourceMenus();
         if (resetPage) currentHistoryPage = 1;
 
         const query = (document.getElementById('searchInput').value || '').toLowerCase().trim();
