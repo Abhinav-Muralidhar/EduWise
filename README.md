@@ -1,3 +1,12 @@
+# 🎓 EduWise
+
+> **Try Live Now**: [https://eduwise-i8v3.onrender.com/](https://eduwise-i8v3.onrender.com/)
+
+<p align="center">
+  <strong>Grounded AI Study Material Generator &amp; Knowledge Hub</strong><br/>
+  <em>Turn lecture notes, PDFs, and textbooks into presentations, study notes, quizzes, flashcards, explanations, and summaries with RAG.</em>
+</p>
+
 <p align="center">
   <img src="https://img.shields.io/badge/Python-3.11+-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python" />
   <img src="https://img.shields.io/badge/Flask-3.x-000000?style=for-the-badge&logo=flask&logoColor=white" alt="Flask" />
@@ -10,13 +19,6 @@
   <img src="https://img.shields.io/badge/Cloudinary-3448C5?style=for-the-badge&logo=cloudinary&logoColor=white" alt="Cloudinary" />
 </p>
 
-<h1 align="center">EduWise</h1>
-
-<p align="center">
-  <strong>Grounded AI Study Material Generator &amp; Knowledge Hub</strong><br/>
-  <em>Turn lecture notes, PDFs, and textbooks into presentations, study notes, quizzes, flashcards, explanations, and summaries with RAG.</em>
-</p>
-
 <p align="center">
   <a href="#features">Features</a> &bull;
   <a href="#rag-pipeline-architecture">RAG Architecture</a> &bull;
@@ -24,10 +26,6 @@
   <a href="#getting-started">Getting Started</a> &bull;
   <a href="#testing--verification">Testing &amp; CI</a> &bull;
   <a href="#known-limitations">Known Limitations</a>
-</p>
-
-<p align="center">
-  <strong>Live App:</strong> <a href="https://eduwise-i8v3.onrender.com/">https://eduwise-i8v3.onrender.com/</a>
 </p>
 
 ---
