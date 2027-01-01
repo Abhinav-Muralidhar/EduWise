@@ -195,9 +195,7 @@ def _format_rag_block(rag_context):
     )
 
 def generate_slide_content(topic, customization, theme_data, rag_context=None):
-    image_strategy = customization.get('image_strategy', 'all_slides')
     slide_count = customization.get('slide_count', '5')
-    visual_instructions = customization.get('visual_instructions', '')
     
     rag_block = _format_rag_block(rag_context)
     prompt = f"{rag_block}Create a slide-wise presentation on the topic: '{topic}'.\n"
@@ -212,23 +210,9 @@ def generate_slide_content(topic, customization, theme_data, rag_context=None):
     
     prompt += f"The design theme is: {theme_data.get('mood', 'professional')}\n"
     prompt += f"You MUST generate exactly {slide_count} content slides (excluding Intro/Thanks).\n"
-
-    if visual_instructions:
-        prompt += "--- IMPORTANT: VISUAL OVERRIDE ---\n"
-        prompt += f"The user has provided a strict Visual Plan: '{visual_instructions}'\n"
-        prompt += "1. If the plan mentions a specific slide (e.g., 'Slide 1', 'Slide 3'), you MUST use that specific image description for 'image_query'.\n"
-        prompt += "2. For slides NOT mentioned in the plan, generate your own relevant 'image_query'.\n"
-        prompt += "--------------------------------------\n"
-    elif image_strategy == 'all_slides':
-        prompt += "For each content slide, suggest a relevant image search query. \n"
-    elif image_strategy == 'cover_only':
-        prompt += "Suggest an image search query ONLY for the first main content slide. \n"
-    else: 
-        prompt += "Do NOT suggest any images. \n"
-        
     prompt += "--- END INSTRUCTIONS ---\n"
     prompt += "You MUST return ONLY a JSON array of slide objects. Do not include any chat or preamble.\n"
-    prompt += "Each object MUST have 'slide_type', 'title', 'points' (an array of strings), and 'image_query' ('none' if no image). \n"
+    prompt += "Each object MUST have 'slide_type', 'title', and 'points' (an array of strings). \n"
     prompt += "For each content slide, provide 2 to 4 substantive points in 'points'. Format each point as 'Core Concept: Clear, informative explanation' (e.g., 'Glycolysis: Cytoplasmic breakdown of glucose yielding 2 ATP') so it renders into an individual visual card.\n"
     prompt += "Optional layout archetype: You can specify 'layout_style' as one of: 'bento_hero' (1 primary feature card + stacked secondary cards), 'timeline_process' (step-by-step sequence), 'comparison_split' (2-column side-by-side contrast), 'formula_callout' (central hero equation with breakdown), or 'grid_cards' (balanced bento cards).\n"
     prompt += "For mathematical or scientific equations, write them cleanly using standard math symbols or LaTeX notation (e.g., '$$E = mc^2$$', '\\Delta G = \\Delta H - T\\Delta S', 'H_2O').\n"
@@ -239,7 +223,7 @@ def generate_slide_content(topic, customization, theme_data, rag_context=None):
     if customization.get('thanks_slide') == 'true':
         prompt += "End with a 'slide_type': 'thanks' slide. \n"
     
-    prompt += "Example Output Format: [{\"slide_type\": \"intro\", \"title\": \"Topic Name\", \"points\": [], \"image_query\": \"none\"}, ...]"
+    prompt += "Example Output Format: [{\"slide_type\": \"intro\", \"title\": \"Topic Name\", \"points\": []}, ...]"
         
     text = _call_gemini(prompt, is_json=True)
     if not text:
@@ -252,7 +236,6 @@ def generate_slide_content(topic, customization, theme_data, rag_context=None):
         return []
 
 def generate_detailed_content(topic, customization, theme_data, rag_context=None):
-    image_strategy = customization.get('image_strategy', 'all_slides')
     page_count = customization.get('page_count', '5')
     
     rag_block = _format_rag_block(rag_context)
@@ -287,14 +270,6 @@ def generate_detailed_content(topic, customization, theme_data, rag_context=None
     prompt += "4. DO NOT use horizontal rules (---).\n"
     prompt += "5. DO NOT leave trailing hashes at the end of lines.\n"
     prompt += "6. Write in an authoritative, clear, and direct educational tone like a senior university professor. Avoid generic AI cliché words like 'delve into', 'in today's world', 'crucial role', 'pivotal', or 'a testament to'. Focus on causal mechanics, precise terminology, and clear definitions.\n"
-    
-    if image_strategy == 'all_slides' or image_strategy == 'cover_only':
-        prompt += ("7. Insert visual aid tags on their own lines like this: "
-                   "[IMAGE: descriptive search query]\n")
-        if image_strategy == 'cover_only':
-             prompt += "Do this ONLY ONCE at the very beginning.\n"
-    else: 
-        prompt += "7. DO NOT include any image tags.\n"
         
     prompt += "--- END INSTRUCTIONS ---\n"
     prompt += "Begin the notes now:"

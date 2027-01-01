@@ -1,18 +1,12 @@
-import io
 import json
 import logging
-import os
-from unittest.mock import MagicMock, patch
+from unittest.mock import patch
 
-from PIL import Image as PilImage
+import fitz
 from pptx import Presentation
-from pptx.util import Inches
-from reportlab.lib.pagesizes import letter
-from reportlab.lib.units import inch
-from reportlab.platypus import Image as RlImage, SimpleDocTemplate
 
 from app.models.resource import Resource
-from app.services import gemini, image_search, pdf_builder, pptx_builder
+from app.services import gemini, pdf_builder, pptx_builder
 
 
 def test_quiz_rejects_malformed_shapes_and_drops_bad_items(app, auth_client, caplog):
@@ -120,116 +114,63 @@ def test_flashcards_rejects_malformed_shapes_and_drops_bad_items(app, auth_clien
     assert "Dropped 1 invalid Gemini flashcards item(s); keeping 1" in caplog.text
 
 
-def _mock_image_response(raw_bytes, content_type):
-    resp = MagicMock()
-    resp.headers = {"content-type": content_type}
-    resp.iter_content.return_value = [raw_bytes[i:i + 512] for i in range(0, len(raw_bytes), 512)]
-    resp.raise_for_status.return_value = None
-    return resp
-
-
-def test_download_image_converts_webp_for_pptx_and_pdf(app):
-    buf = io.BytesIO()
-    PilImage.new("RGBA", (24, 24), color=(10, 120, 220, 255)).save(buf, format="WEBP")
-    webp_bytes = buf.getvalue()
-
-    path = None
-    try:
-        with app.app_context():
-            with patch("app.services.image_search.requests.get", return_value=_mock_image_response(webp_bytes, "image/webp")):
-                path = image_search.download_image_to_tempfile("https://example.com/diagram.webp")
-
-        assert path is not None
-        assert path.endswith(".png")
-
-        prs = Presentation()
-        slide = prs.slides.add_slide(prs.slide_layouts[6])
-        pic = slide.shapes.add_picture(path, Inches(1), Inches(1), width=Inches(1), height=Inches(1))
-        assert pic.image.ext == "png"
-
-        pdf_out = io.BytesIO()
-        doc = SimpleDocTemplate(pdf_out, pagesize=letter)
-        doc.build([RlImage(path, width=1 * inch, height=1 * inch, kind="proportional")])
-        assert pdf_out.getvalue().startswith(b"%PDF")
-    finally:
-        if path and os.path.exists(path):
-            os.remove(path)
-
-
-def test_download_image_catches_truncated_file_and_callers_handle_none(app):
-    buf = io.BytesIO()
-    PilImage.new("RGB", (64, 64), color=(180, 50, 90)).save(buf, format="PNG")
-    truncated_png = buf.getvalue()[:len(buf.getvalue()) // 2]
+def test_pdf_grounding_label_heading_keep_together_and_silent_image_drop(app):
+    theme_data = {
+        "font-title": "Roboto",
+        "font-body": "Roboto",
+        "font-color-title": "#000000",
+        "font-color-body": "#333333",
+        "bg-color": "#FFFFFF",
+        "accent-color": "#007BFF",
+    }
 
     with app.app_context():
-        with patch("app.services.image_search.requests.get", return_value=_mock_image_response(truncated_png, "image/png")):
-            path = image_search.download_image_to_tempfile("https://example.com/broken.png")
-            assert path is None
+        # 1. Ungrounded PDF shows "General AI knowledge" and drops leftover [IMAGE: ...] tags silently
+        pdf_ungrounded = pdf_builder.create_pdf_reportlab(
+            "Microbiology",
+            "## Cell Structure\n\n[IMAGE: bacterial cell]\n\nCells are fundamental units of life.",
+            theme_data,
+            {"intro_slide": "true", "grounded": False},
+        )
+        doc_ungrounded = fitz.open(stream=pdf_ungrounded.getvalue(), filetype="pdf")
+        cover_text = doc_ungrounded[0].get_text()
+        all_text_ungrounded = "\n".join(page.get_text() for page in doc_ungrounded)
+        assert "General AI knowledge" in cover_text
+        assert "Grounded in your documents" not in cover_text
+        assert "Course Syllabus" not in cover_text
+        assert "[IMAGE:" not in all_text_ungrounded
+        assert doc_ungrounded.get_page_images(1) == []
+        doc_ungrounded.close()
 
-        slides_data = [
-            {
-                "slide_type": "content",
-                "title": "Visual Slide",
-                "layout_style": "split_image",
-                "points": ["Concept A: Description", "Concept B: Description"],
-                "image_query": "cell diagram",
-            }
-        ]
-        theme_data = {
-            "font-title": "Roboto",
-            "font-body": "Roboto",
-            "font-color-title": "#000000",
-            "font-color-body": "#333333",
-            "bg-color": "#FFFFFF",
-            "accent-color": "#007BFF",
-        }
-        customization = {"topic": "Biology", "image_strategy": "all_slides"}
+        # 2. Grounded PDF shows "Grounded in your documents" and keeps section headings with first paragraph
+        filler_paras = "\n".join(f"Paragraph line {i}: microbes organize into structured communities." for i in range(24))
+        markdown_doc = (
+            "## First Section\n\n"
+            f"{filler_paras}\n\n"
+            "## Second Section\n\n"
+            "First paragraph under second section stays attached across pages with extra explanation so it takes two lines of vertical height."
+        )
+        pdf_grounded = pdf_builder.create_pdf_reportlab(
+            "Microbiology",
+            markdown_doc,
+            theme_data,
+            {"intro_slide": "true", "grounded": True},
+        )
+        doc_grounded = fitz.open(stream=pdf_grounded.getvalue(), filetype="pdf")
+        assert "Grounded in your documents" in doc_grounded[0].get_text()
 
-        with patch("app.services.pptx_builder.get_image_urls_for_topic_google", return_value=["https://example.com/broken.png"]), \
-             patch("app.services.pdf_builder.get_image_urls_for_topic_google", return_value=["https://example.com/broken.png"]), \
-             patch("app.services.image_search.requests.get", return_value=_mock_image_response(truncated_png, "image/png")):
-            pptx_io = pptx_builder.create_pptx_file(slides_data, theme_data, customization)
-            assert pptx_io.getvalue()[:2] == b"PK"
-            assert "image_url" not in slides_data[0]
+        sec_pages = [idx for idx, p in enumerate(doc_grounded) if "Second Section" in p.get_text()]
+        assert len(sec_pages) == 1
+        assert "First paragraph under second section" in doc_grounded[sec_pages[0]].get_text()
+        doc_grounded.close()
 
-            pdf_io = pdf_builder.create_pdf_reportlab(
-                "Biology",
-                "## Cell Structure\n\n[IMAGE: cell diagram]\n\nCells are fundamental units of life.",
-                theme_data,
-                customization,
-            )
-            assert pdf_io.getvalue().startswith(b"%PDF")
-
-
-def test_download_image_enforces_byte_and_pixel_limits(app, monkeypatch):
-    buf = io.BytesIO()
-    PilImage.new("RGB", (20, 20), color=(40, 140, 200)).save(buf, format="PNG")
-    png_bytes = buf.getvalue()
-
-    # 1. Byte limit: stop reading as soon as chunk sum exceeds MAX_IMAGE_BYTES
-    consumed = []
-
-    def chunk_gen():
-        for chunk in (b"x" * 60, b"y" * 60, b"z" * 60):
-            consumed.append(chunk)
-            yield chunk
-
-    resp_big = MagicMock()
-    resp_big.headers = {"content-type": "image/png"}
-    resp_big.iter_content.return_value = chunk_gen()
-    resp_big.raise_for_status.return_value = None
-
-    monkeypatch.setattr(image_search, "MAX_IMAGE_BYTES", 100)
-    with app.app_context():
-        with patch("app.services.image_search.requests.get", return_value=resp_big):
-            assert image_search.download_image_to_tempfile("https://example.com/huge.png") is None
-    assert len(consumed) == 2
-
-    # 2. Pixel limit: reject width * height > MAX_IMAGE_PIXELS before load()
-    monkeypatch.setattr(image_search, "MAX_IMAGE_BYTES", 1024 * 1024)
-    monkeypatch.setattr(image_search, "MAX_IMAGE_PIXELS", 100)  # 20x20 = 400 > 100
-    with app.app_context():
-        with patch("app.services.image_search.requests.get", return_value=_mock_image_response(png_bytes, "image/png")), \
-             patch.object(PilImage.Image, "load", side_effect=AssertionError("load() should not be called")) as mock_load:
-            assert image_search.download_image_to_tempfile("https://example.com/wide.png") is None
-            mock_load.assert_not_called()
+        # 3. PPTX generation succeeds cleanly without split_image or image lookup
+        slides_data = [{
+            "slide_type": "content",
+            "title": "Biofilms",
+            "points": ["Matrix: Extracellular polymeric substance", "Adhesion: Surface attachment mechanism"],
+        }]
+        pptx_io = pptx_builder.create_pptx_file(slides_data, theme_data, {"topic": "Microbiology"})
+        assert pptx_io.getvalue()[:2] == b"PK"
+        prs = Presentation(pptx_io)
+        assert len(prs.slides) == 1

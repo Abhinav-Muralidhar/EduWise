@@ -1,5 +1,4 @@
 import io
-import os
 import re
 from datetime import datetime
 from pptx import Presentation
@@ -12,7 +11,6 @@ from app.utils.colors import (
     ensure_contrast, ensure_accessible_accent, pick_best_text_color
 )
 from app.utils.math_formatter import format_math_for_pptx
-from app.services.image_search import get_image_urls_for_topic_google, download_image_to_tempfile
 from flask import current_app
 
 def _get_palette(theme_data, customization):
@@ -706,71 +704,6 @@ def _render_two_by_two_slide(slide, title, points, palette, slide_num, total_sli
             pb.font.size = Pt(13)
             pb.font.color.rgb = palette['body_rgb']
 
-def _render_split_image_slide(slide, title, points, image_path, palette, slide_num, total_slides):
-    """Layout 7: Split Layout with Framed Image."""
-    _render_header_bar(slide, title, palette, slide_num, total_slides, "VISUAL OVERVIEW")
-    left_w = Inches(6.1)
-    right_w = Inches(4.9)
-    top_y = Inches(1.75)
-    avail_h = Inches(4.9)
-
-    # Image Frame Card
-    _draw_card_shape(slide, Inches(7.45), top_y, right_w, avail_h, palette['card_bg_rgb'], palette['card_border_rgb'], 1)
-    try:
-        slide.shapes.add_picture(
-            image_path,
-            Inches(7.6), top_y + Inches(0.15),
-            width=right_w - Inches(0.3),
-            height=avail_h - Inches(0.3)
-        )
-    except Exception:
-        pass
-
-    pts = points if points else ["Key discussion details on this concept."]
-    card_count = min(len(pts), 3)
-    card_h = (avail_h - Inches(0.25 * (card_count - 1))) / card_count
-
-    for i in range(card_count):
-        cy = top_y + (card_h + Inches(0.25)) * i
-        _draw_card_shape(slide, Inches(1.0), cy, left_w, card_h, palette['card_bg_rgb'], palette['card_border_rgb'], 1)
-
-        badge = slide.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(1.25), cy + Inches(0.25), Inches(0.65), Inches(0.32))
-        badge.fill.solid()
-        badge.fill.fore_color.rgb = palette['badge_bg_rgb']
-        badge.line.fill.background()
-        tf_b = badge.text_frame
-        p_b = tf_b.paragraphs[0]
-        p_b.text = f"{i+1:02d}"
-        p_b.font.size = Pt(10)
-        p_b.font.bold = True
-        p_b.font.color.rgb = palette['badge_text_rgb']
-        p_b.alignment = PP_ALIGN.CENTER
-
-        headline, body = _parse_point_parts(pts[i])
-        tb = slide.shapes.add_textbox(Inches(2.05), cy + Inches(0.18), left_w - Inches(1.2), card_h - Inches(0.36))
-        tf = tb.text_frame
-        tf.word_wrap = True
-        if headline:
-            ph = tf.paragraphs[0]
-            ph.text = headline
-            ph.font.name = _safe_font_name(palette['title_font'])
-            ph.font.size = Pt(15)
-            ph.font.bold = True
-            ph.font.color.rgb = palette['title_rgb']
-
-            pb = tf.add_paragraph()
-            pb.text = body
-            pb.font.name = _safe_font_name(palette['body_font'])
-            pb.font.size = Pt(12)
-            pb.font.color.rgb = palette['body_rgb']
-            pb.space_before = Pt(3)
-        else:
-            pb = tf.paragraphs[0]
-            pb.text = body
-            pb.font.name = _safe_font_name(palette['body_font'])
-            pb.font.size = Pt(13)
-            pb.font.color.rgb = palette['body_rgb']
-
 def _render_chips_slide(slide, title, points, palette, slide_num, total_slides):
     """Layout 8: 5+ Points Across 2 Columns of Sleek Horizontal Chips."""
     _render_header_bar(slide, title, palette, slide_num, total_slides, "CORE BREAKDOWN")
@@ -899,7 +832,7 @@ def _render_thanks_slide(slide, title, points, palette, prs_width, prs_height, t
     p_f.font.color.rgb = palette['body_rgb']
     p_f.alignment = PP_ALIGN.CENTER
 
-def _dispatch_content_layout(slide, title, points, image_path, palette, slide_num, total_slides, explicit_style=None, topic="", slide_info=None):
+def _dispatch_content_layout(slide, title, points, palette, slide_num, total_slides, explicit_style=None, topic="", slide_info=None):
     """
     Intelligently select diverse, alternating visual archetypes
     so that every slide in the presentation has a unique, engaging structure.
@@ -929,11 +862,7 @@ def _dispatch_content_layout(slide, title, points, image_path, palette, slide_nu
     elif style == 'comparison_split' or has_comparison:
         chosen_style = 'comparison_split'
         _render_comparison_split_slide(slide, title, points, palette, slide_num, total_slides)
-    # Priority 4: Visual Concept Overview with Image
-    elif image_path:
-        chosen_style = 'split_image'
-        _render_split_image_slide(slide, title, points, image_path, palette, slide_num, total_slides)
-    # Priority 5: 4-Quadrant Matrix
+    # Priority 4: 4-Quadrant Matrix
     elif style == 'two_by_two' or n_pts == 4:
         chosen_style = 'two_by_two'
         _render_two_by_two_slide(slide, title, points, palette, slide_num, total_slides)
@@ -968,62 +897,40 @@ def create_pptx_file(slides_data, theme_data, customization):
 
     blank_layout = prs.slide_layouts[6]
     palette = _get_palette(theme_data, customization)
-    temp_files_to_delete = []
 
     total_content_slides = sum(1 for s in slides_data if s.get('slide_type', 'content') == 'content')
     current_content_slide = 0
     topic = customization.get('topic', '') or (slides_data[0].get('title', '') if slides_data else '')
 
-    try:
-        for slide_info in slides_data:
-            slide_type = slide_info.get('slide_type', 'content')
-            title = slide_info.get('title', 'Untitled Slide')
-            points = slide_info.get('points', [])
-            image_query = slide_info.get('image_query', 'none')
-            explicit_style = slide_info.get('layout_style', None)
+    for slide_info in slides_data:
+        slide_type = slide_info.get('slide_type', 'content')
+        title = slide_info.get('title', 'Untitled Slide')
+        points = slide_info.get('points', [])
+        explicit_style = slide_info.get('layout_style', None)
 
-            slide = prs.slides.add_slide(blank_layout)
+        slide = prs.slides.add_slide(blank_layout)
 
-            # Solid background fill
-            fill = slide.background.fill
-            fill.solid()
-            fill.fore_color.rgb = palette['bg_rgb']
+        # Solid background fill
+        fill = slide.background.fill
+        fill.solid()
+        fill.fore_color.rgb = palette['bg_rgb']
 
-            if slide_type == 'intro':
-                _render_intro_slide(slide, title, points, palette, prs.slide_width, prs.slide_height, topic=topic, customization=customization)
+        if slide_type == 'intro':
+            _render_intro_slide(slide, title, points, palette, prs.slide_width, prs.slide_height, topic=topic, customization=customization)
 
-            elif slide_type == 'thanks':
-                _render_thanks_slide(slide, title, points, palette, prs.slide_width, prs.slide_height, topic=topic)
+        elif slide_type == 'thanks':
+            _render_thanks_slide(slide, title, points, palette, prs.slide_width, prs.slide_height, topic=topic)
 
-            else:
-                current_content_slide += 1
-                image_path = None
-                if image_query != 'none' and customization.get('image_strategy') != 'none':
-                    image_urls = get_image_urls_for_topic_google(image_query)
-                    if image_urls:
-                        for url in image_urls:
-                            image_path = download_image_to_tempfile(url)
-                            if image_path:
-                                slide_info['image_url'] = url
-                                temp_files_to_delete.append(image_path)
-                                break
+        else:
+            current_content_slide += 1
+            _dispatch_content_layout(
+                slide, title, points, palette,
+                current_content_slide, max(total_content_slides, 1),
+                explicit_style=explicit_style, topic=topic,
+                slide_info=slide_info
+            )
 
-                _dispatch_content_layout(
-                    slide, title, points, image_path, palette,
-                    current_content_slide, max(total_content_slides, 1),
-                    explicit_style=explicit_style, topic=topic,
-                    slide_info=slide_info
-                )
-
-        pptx_file = io.BytesIO()
-        prs.save(pptx_file)
-        pptx_file.seek(0)
-        return pptx_file
-
-    finally:
-        for path in temp_files_to_delete:
-            try:
-                if os.path.exists(path):
-                    os.remove(path)
-            except Exception as e:
-                current_app.logger.warning("Error removing temp file %s: %s", path, e)
+    pptx_file = io.BytesIO()
+    prs.save(pptx_file)
+    pptx_file.seek(0)
+    return pptx_file

@@ -1,6 +1,5 @@
 import io
 import re
-import os
 from xml.sax import saxutils
 from reportlab.lib.pagesizes import letter
 from reportlab.lib import colors
@@ -8,7 +7,7 @@ from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import inch
 from reportlab.lib.enums import TA_LEFT, TA_CENTER, TA_RIGHT
 from reportlab.platypus import (
-    SimpleDocTemplate, Paragraph, Spacer, PageBreak, Table, TableStyle, Image
+    SimpleDocTemplate, Paragraph, Spacer, PageBreak, Table, TableStyle, KeepTogether
 )
 from app.utils.colors import (
     hex_to_reportlab_color, is_dark_color, blend_hex,
@@ -16,7 +15,6 @@ from app.utils.colors import (
 )
 from app.utils.math_formatter import format_math_for_reportlab, is_mathematical_line
 from app.utils.pdf_patterns import create_pattern_canvas_maker, draw_page_background
-from app.services.image_search import get_image_urls_for_topic_google, download_image_to_tempfile
 from flask import current_app
 
 def parse_inline_markdown(text):
@@ -46,7 +44,6 @@ def create_pdf_reportlab(topic, content, theme_data, customization):
     buffer = io.BytesIO()
     supported_fonts = current_app.config.get('SUPPORTED_FONTS', {}) if current_app else {}
     font_list = list(supported_fonts.keys())
-    temp_files_to_delete = []
 
     # Typography selection
     title_font_name = theme_data.get('font-title', 'Roboto')
@@ -189,7 +186,8 @@ def create_pdf_reportlab(topic, content, theme_data, customization):
         textColor=title_font_color,
         spaceBefore=11,
         spaceAfter=5,
-        alignment=TA_LEFT
+        alignment=TA_LEFT,
+        keepWithNext=True,
     )
 
     bullet_style = ParagraphStyle(
@@ -266,6 +264,8 @@ def create_pdf_reportlab(topic, content, theme_data, customization):
     )
 
     story = []
+    is_grounded = bool(customization.get('grounded'))
+    grounding_label = "Grounded in your documents" if is_grounded else "General AI knowledge"
 
     # Cover Page or Hero Header Card
     if customization.get('intro_slide') == 'true':
@@ -279,7 +279,12 @@ def create_pdf_reportlab(topic, content, theme_data, customization):
             textColor=accent_text_color,
             spaceAfter=12
         )
-        pill_table = Table([[Paragraph("•  GROUNDED STUDY GUIDE &amp; REFERENCE MANUAL", cover_pill_style)]])
+        cover_badge_text = (
+            "•  GROUNDED STUDY GUIDE &amp; REFERENCE MANUAL"
+            if is_grounded else
+            "•  STUDY GUIDE &amp; REFERENCE MANUAL"
+        )
+        pill_table = Table([[Paragraph(cover_badge_text, cover_pill_style)]])
         pill_table.setStyle(TableStyle([
             ('BACKGROUND', (0, 0), (-1, -1), card_bg_color),
             ('BOX', (0, 0), (-1, -1), 0.75, accent_color),
@@ -320,7 +325,12 @@ def create_pdf_reportlab(topic, content, theme_data, customization):
             textColor=body_font_color,
             spaceAfter=20
         )
-        story.append(Paragraph("Structured educational synthesis grounded in syllabus reference materials for deep conceptual retention and active recall.", cover_sub_style))
+        cover_sub_text = (
+            "Structured educational synthesis grounded in your uploaded documents for deep conceptual retention and active recall."
+            if is_grounded else
+            "Structured educational synthesis from general AI knowledge for deep conceptual retention and active recall."
+        )
+        story.append(Paragraph(cover_sub_text, cover_sub_style))
 
         # 4-Quadrant Executive Scorecard Table
         scorecard_data = [
@@ -329,8 +339,8 @@ def create_pdf_reportlab(topic, content, theme_data, customization):
                 Paragraph(f'<font size="7" color="{accent_text_hex}"><b>ESTIMATED TIME</b></font><br/><b>~20–25 Mins Active Recall</b>', normal_style)
             ],
             [
-                Paragraph(f'<font size="7" color="{accent_text_hex}"><b>GROUNDING SOURCES</b></font><br/><b>Course Syllabus &amp; Documents</b>', normal_style),
-                Paragraph(f'<font size="7" color="{accent_text_hex}"><b>PEDAGOGICAL FORMAT</b></font><br/><b>Dual-Coding &amp; Spaced Retrieval</b>', normal_style)
+                Paragraph(f'<font size="7" color="{accent_text_hex}"><b>GROUNDING SOURCES</b></font><br/><b>{saxutils.escape(grounding_label)}</b>', normal_style),
+                Paragraph(f'<font size="7" color="{accent_text_hex}"><b>PEDAGOGICAL FORMAT</b></font><br/><b>Structured Notes &amp; Spaced Retrieval</b>', normal_style)
             ]
         ]
         scorecard_table = Table(scorecard_data, colWidths=[content_width * 0.5, content_width * 0.5])
@@ -351,7 +361,7 @@ def create_pdf_reportlab(topic, content, theme_data, customization):
             Paragraph("LEARNING OBJECTIVES &amp; SYNTHESIS GOALS", hero_kicker_style),
             Paragraph("• <b>Conceptual Clarity:</b> Deconstruct foundational principles, domain boundaries, and core laws.<br/>"
                       "• <b>Formulation Rigor:</b> Master analytical equations, variable dependencies, and boundary conditions.<br/>"
-                      "• <b>Active Recall:</b> Solidify long-term retention through dual-coding and retrieval practice.", normal_style)
+                      "• <b>Active Recall:</b> Solidify long-term retention through structured review and retrieval practice.", normal_style)
         ]
         outcomes_table = Table([[outcomes_cells]], colWidths=[content_width])
         outcomes_table.setStyle(TableStyle([
@@ -370,12 +380,17 @@ def create_pdf_reportlab(topic, content, theme_data, customization):
 
     else:
         # Top-of-Page Hero Header Card on Page 1
+        hero_sub_text = (
+            "Synthesized from your documents for active recall and long-term retention."
+            if is_grounded else
+            "Synthesized from general AI knowledge for active recall and long-term retention."
+        )
         hero_cell = [
             Paragraph("REVISION &amp; STUDY NOTES  ·  ACTIVE RECALL", hero_kicker_style),
             Paragraph(saxutils.escape(topic), hero_title_style),
-            Paragraph("Synthesized for active recall, dual-coding retention, and grounded conceptual mastery.", hero_sub_style),
+            Paragraph(hero_sub_text, hero_sub_style),
             Paragraph(f'<font size="7.5" color="{accent_text_hex}"><b>[ ⏱ ~15 Mins Read ]</b></font>  &nbsp;·&nbsp;  '
-                      f'<font size="7.5" color="{accent_text_hex}"><b>[ 📚 Grounded Reference ]</b></font>  &nbsp;·&nbsp;  '
+                      f'<font size="7.5" color="{accent_text_hex}"><b>[ 📚 {saxutils.escape(grounding_label)} ]</b></font>  &nbsp;·&nbsp;  '
                       f'<font size="7.5" color="{accent_text_hex}"><b>[ 🎯 Active Recall ]</b></font>', normal_style)
         ]
         hero_table = Table([[hero_cell]], colWidths=[content_width])
@@ -403,6 +418,20 @@ def create_pdf_reportlab(topic, content, theme_data, customization):
 
     section_counter = 0
     lines = content.split('\n')
+    pending_heading_flowables = None
+
+    def emit_flowable(*flowables):
+        nonlocal pending_heading_flowables
+        items = [f for f in flowables if f is not None]
+        if not items:
+            return
+        if pending_heading_flowables:
+            story.append(KeepTogether(pending_heading_flowables + items))
+            pending_heading_flowables = None
+        elif len(items) > 1:
+            story.append(KeepTogether(items))
+        else:
+            story.append(items[0])
 
     def flush_table():
         nonlocal is_parsing_table, table_data
@@ -428,8 +457,7 @@ def create_pdf_reportlab(topic, content, theme_data, customization):
             ('VALIGN', (0, 0), (-1, -1), 'TOP'),
         ]
         t.setStyle(TableStyle(t_styles))
-        story.append(t)
-        story.append(Spacer(1, 0.16 * inch))
+        emit_flowable(t, Spacer(1, 0.16 * inch))
         table_data = []
         is_parsing_table = False
 
@@ -449,8 +477,7 @@ def create_pdf_reportlab(topic, content, theme_data, customization):
             ('LEFTPADDING', (0, 0), (-1, -1), 12),
             ('RIGHTPADDING', (0, 0), (-1, -1), 12),
         ]))
-        story.append(c_table)
-        story.append(Spacer(1, 0.14 * inch))
+        emit_flowable(c_table, Spacer(1, 0.14 * inch))
         code_buffer = []
         is_parsing_code = False
 
@@ -529,8 +556,7 @@ def create_pdf_reportlab(topic, content, theme_data, customization):
             ('LEFTPADDING', (0, 0), (-1, -1), 12),
             ('RIGHTPADDING', (0, 0), (-1, -1), 12),
         ]))
-        story.append(callout_table)
-        story.append(Spacer(1, 0.14 * inch))
+        emit_flowable(callout_table, Spacer(1, 0.14 * inch))
         callout_buffer = []
         is_parsing_callout = False
 
@@ -574,29 +600,8 @@ def create_pdf_reportlab(topic, content, theme_data, customization):
         if not stripped_line:
             continue
 
-        # Image Tag Handling
-        image_match = re.match(r'^\[IMAGE:\s*(.+?)\s*\]$', stripped_line, flags=re.IGNORECASE)
-        if image_match:
-            image_query = image_match.group(1).strip()
-            image_path = None
-            try:
-                image_urls = get_image_urls_for_topic_google(image_query)
-                if image_urls:
-                    for url in image_urls:
-                        image_path = download_image_to_tempfile(url)
-                        if image_path:
-                            temp_files_to_delete.append(image_path)
-                            break
-            except Exception:
-                image_path = None
-
-            if image_path:
-                try:
-                    story.append(Spacer(1, 0.08 * inch))
-                    story.append(Image(image_path, width=content_width * 0.95, height=3.2 * inch, kind='proportional'))
-                    story.append(Spacer(1, 0.14 * inch))
-                except Exception:
-                    pass
+        # Image Tag Handling (drop silently if model emits an [IMAGE: ...] line)
+        if re.match(r'^\[IMAGE:\s*(.+?)\s*\]$', stripped_line, flags=re.IGNORECASE):
             continue
 
         # Standalone Mathematical Formula Card
@@ -621,9 +626,7 @@ def create_pdf_reportlab(topic, content, theme_data, customization):
                 ('LEFTPADDING', (0, 0), (-1, -1), 12),
                 ('RIGHTPADDING', (0, 0), (-1, -1), 12),
             ]))
-            story.append(Spacer(1, 0.08 * inch))
-            story.append(f_table)
-            story.append(Spacer(1, 0.12 * inch))
+            emit_flowable(Spacer(1, 0.08 * inch), f_table, Spacer(1, 0.12 * inch))
             continue
 
         # Markdown Table Row Parsing
@@ -649,6 +652,16 @@ def create_pdf_reportlab(topic, content, theme_data, customization):
 
         # Section Heading (`## ` or `# `) -> Modern Canva Section Banner
         if stripped_line.startswith('# ') or stripped_line.startswith('## '):
+            if is_parsing_code:
+                flush_code()
+            if is_parsing_callout:
+                flush_callout()
+            if is_parsing_table:
+                flush_table()
+            if pending_heading_flowables:
+                story.extend(pending_heading_flowables)
+                pending_heading_flowables = None
+
             heading_text = stripped_line[2:] if stripped_line.startswith('# ') else stripped_line[3:]
             section_counter += 1
 
@@ -666,30 +679,36 @@ def create_pdf_reportlab(topic, content, theme_data, customization):
                 ('LEFTPADDING', (0, 0), (-1, -1), 10),
                 ('RIGHTPADDING', (0, 0), (-1, -1), 10),
             ]))
-            story.append(Spacer(1, 0.16 * inch))
-            story.append(sec_table)
-            story.append(Spacer(1, 0.1 * inch))
+            pending_heading_flowables = [Spacer(1, 0.16 * inch), sec_table, Spacer(1, 0.1 * inch)]
 
         # Sub-heading (`### `)
         elif stripped_line.startswith('### '):
             sub_text = stripped_line[4:]
-            story.append(Paragraph(f"▪  {parse_inline_markdown(sub_text)}", h3_style))
+            sub_p = Paragraph(f"▪  {parse_inline_markdown(sub_text)}", h3_style)
+            if pending_heading_flowables:
+                pending_heading_flowables.append(sub_p)
+            else:
+                pending_heading_flowables = [sub_p]
 
         # Sub-sub-heading (`#### `)
         elif stripped_line.startswith('#### '):
             sub_text = stripped_line[5:]
-            story.append(Paragraph(parse_inline_markdown(sub_text), h3_style))
+            sub_p = Paragraph(parse_inline_markdown(sub_text), h3_style)
+            if pending_heading_flowables:
+                pending_heading_flowables.append(sub_p)
+            else:
+                pending_heading_flowables = [sub_p]
 
         # Bullet List Items (`* ` or `- `)
         elif stripped_line.startswith('* ') or stripped_line.startswith('- '):
             bullet_text = stripped_line[2:].strip()
             # If bullet has bold prefix (e.g. `**Title**: desc`), highlight neatly
-            story.append(Paragraph(parse_inline_markdown(bullet_text), bullet_style, bulletText='•'))
+            emit_flowable(Paragraph(parse_inline_markdown(bullet_text), bullet_style, bulletText='•'))
 
         # Standard Paragraph
         else:
             clean_line = re.sub(r'^#+\s*', '', line)
-            story.append(Paragraph(parse_inline_markdown(clean_line), normal_style))
+            emit_flowable(Paragraph(parse_inline_markdown(clean_line), normal_style))
 
     # Clean up lingering open blocks
     if is_parsing_code:
@@ -698,6 +717,9 @@ def create_pdf_reportlab(topic, content, theme_data, customization):
         flush_callout()
     if is_parsing_table:
         flush_table()
+    if pending_heading_flowables:
+        story.extend(pending_heading_flowables)
+        pending_heading_flowables = None
 
     # Active Recall Review & Retention Checklist Card
     story.append(Spacer(1, 0.18 * inch))
@@ -742,12 +764,5 @@ def create_pdf_reportlab(topic, content, theme_data, customization):
 
     doc.build(story, onFirstPage=first_page_cb, onLaterPages=later_pages_cb, canvasmaker=canvas_maker)
     buffer.seek(0)
-
-    for path in temp_files_to_delete:
-        try:
-            if os.path.exists(path):
-                os.remove(path)
-        except Exception:
-            pass
 
     return buffer

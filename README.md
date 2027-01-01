@@ -46,11 +46,10 @@ EduWise is a Flask web application powered by the **Google Gemini API** and **Re
 
 ### AI-Generated Presentations (PPTX)
 - Builds 16:9 PowerPoint decks (`python-pptx`) from topics or indexed knowledge sources with AI-chosen color/font themes (`get_dynamic_theme`).
-- Optional visual slides using Google Custom Search (`CUSTOM_SEARCH_API_KEY` + `CUSTOM_SEARCH_CX_ID`), with size/pixel validation and WEBP-to-PNG conversion.
-- Configurable slide count (`3–10`), intro/thank-you slides, theme/font options, and visual instructions.
+- Configurable slide count (`3–10`), intro/thank-you slides, and theme/font options.
 
 ### AI-Generated Study Notes (PDF)
-- Converts Markdown output (headings, lists, tables, callouts, formulas, code blocks, optional images) into formatted PDFs via ReportLab.
+- Converts Markdown output (headings, lists, tables, callouts, formulas, code blocks) into formatted PDFs via ReportLab.
 - Bundles four font families (`Roboto`, `Lato`, `Montserrat`, `Merriweather`) under `fonts/`.
 - Adjustable target length (`2–15` pages).
 
@@ -100,7 +99,7 @@ graph LR
 | **ORM & Migrations** | SQLAlchemy + Flask-Migrate (Alembic) |
 | **CI** | GitHub Actions ([`.github/workflows/test.yml`](.github/workflows/test.yml)) |
 | **Containerization** | Docker ([`Dockerfile`](Dockerfile)) |
-| **PDF / PPTX / Images** | ReportLab, `python-pptx`, Pillow, Google Custom Search API |
+| **PDF / PPTX** | ReportLab, `python-pptx` |
 | **File Storage** | Cloudinary (`resource_type="raw"`) |
 | **Email** | Gmail SMTP (`smtplib.SMTP_SSL` port `465`) |
 | **Security** | Flask-WTF CSRF, Flask-Limiter, Werkzeug password hashing |
@@ -151,8 +150,6 @@ graph LR
    | `SESSION_COOKIE_SECURE` | No | `False` (`True` recommended behind HTTPS) |
    | `PERMANENT_SESSION_LIFETIME` | No | `2592000` (30 days for persistent "Remember me" sessions) |
    | `APP_BASE_URL` | No | `http://127.0.0.1:5000` (keep-alive target URL) |
-   | `CUSTOM_SEARCH_API_KEY` | No | Google Custom Search key for slide/PDF images |
-   | `CUSTOM_SEARCH_CX_ID` | No | Google Custom Search Engine ID |
    | `CLOUDINARY_CLOUD_NAME` | No | Cloudinary cloud name for `.pptx`/`.pdf` storage |
    | `CLOUDINARY_API_KEY` | No | Cloudinary API key |
    | `CLOUDINARY_API_SECRET` | No | Cloudinary API secret |
@@ -201,7 +198,7 @@ EduWise/
 │   ├── extensions.py            # SQLAlchemy, CSRFProtect, Limiter, APScheduler, Migrate
 │   ├── models/                  # User, Resource, KnowledgeSource, KnowledgeChunk
 │   ├── routes/                  # auth, dashboard, generation, knowledge blueprints
-│   ├── services/                # gemini, embeddings, chunking, retrieval, ingestion, builders, email, image_search
+│   ├── services/                # gemini, embeddings, chunking, retrieval, ingestion, builders, email
 │   ├── utils/                   # decorators, text extraction, colors, math_formatter, pdf_patterns, telemetry, resource_helper, jobs
 │   ├── templates/               # Jinja2 HTML templates & components
 │   └── static/                  # CSS and image assets (icons, OG preview)

@@ -334,6 +334,10 @@ def test_privacy_page_disclosures(client):
     assert b'including guest ones' in res.data
     assert b'Cloudinary' in res.data
     assert b'Anyone with the link can open them' in res.data
+    assert b'Google Search' not in res.data
+    assert b'Wikipedia' not in res.data
+    assert b'Openverse' not in res.data
+    assert b'Wikimedia Commons' not in res.data
     assert b'its slide or PDF file stays on Cloudinary' in res.data
     assert b'Slide and PDF files on Cloudinary are not deleted' in res.data
 

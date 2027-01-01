@@ -99,7 +99,6 @@ def generate_pptx():
         'topic': request.form.get('topic', 'Untitled'),
         'subtopics': request.form.get('subtopics', ''),
         'context': request.form.get('context', ''),
-        'image_strategy': request.form.get('image_strategy', 'all_slides'),
         'intro_slide': request.form.get('intro_slide', 'false'),
         'thanks_slide': request.form.get('thanks_slide', 'false'),
         'theme_base': request.form.get('theme_base', 'ai_choice'),
@@ -108,8 +107,7 @@ def generate_pptx():
         'font_color': request.form.get('font_color', '#333333'),
         'accent_color': request.form.get('accent_color', '#007BFF'),
         'extra_instructions': request.form.get('extra_instructions', ''),
-        'slide_count': str(slide_count),
-        'visual_instructions': request.form.get('visual_instructions', '')
+        'slide_count': str(slide_count)
     }
     topic = _validate_non_empty_text(customization['topic'], "Topic")
     if topic is None:
@@ -120,6 +118,7 @@ def generate_pptx():
         user_id = session.get('user_id')
         ks_id = request.form.get('knowledge_source_id')
         rag_context, _, chunks, retrieval_ms = _get_rag_context_and_sources(user_id, topic, ks_id)
+        customization['grounded'] = bool(rag_context and chunks)
 
         t_theme_start = time.perf_counter()
         theme_data = gemini.get_dynamic_theme(topic, customization)
@@ -208,7 +207,6 @@ def generate_pdf():
         'topic': request.form.get('topic', 'Untitled'),
         'subtopics': request.form.get('subtopics', ''),
         'context': request.form.get('context', ''),
-        'image_strategy': request.form.get('image_strategy', 'all_slides'),
         'intro_slide': request.form.get('intro_slide', 'false'),
         'thanks_slide': request.form.get('thanks_slide', 'false'),
         'theme_base': request.form.get('theme_base', 'ai_choice'),
@@ -228,6 +226,7 @@ def generate_pdf():
         user_id = session.get('user_id')
         ks_id = request.form.get('knowledge_source_id')
         rag_context, _, chunks, retrieval_ms = _get_rag_context_and_sources(user_id, topic, ks_id)
+        customization['grounded'] = bool(rag_context and chunks)
 
         t_theme_start = time.perf_counter()
         theme_data = gemini.get_dynamic_theme(topic, customization)
